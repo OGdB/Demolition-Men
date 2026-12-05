@@ -26,6 +26,9 @@ public class ItchUpload : EditorWindow
     private static string Root => Path.GetDirectoryName(Application.dataPath);
     private static string BuildDir => Path.Combine(Root, "Builds", "WebGL");
     private static string StampPath => Path.Combine(Root, "Builds", "WebGL.stamp");
+    /// <summary>The build's cache-busting version, <c>YYYYMMDD-HHMM</c> (local time of the build):
+    /// <c>tools/web/deploy.sh</c> puts it behind the file names in the page as <c>?v=</c>.</summary>
+    public static string VersionPath => Path.Combine(Root, "Builds", "WebGL.version");
 
     private static Process _push;
     private static int _progress;
@@ -111,6 +114,7 @@ public class ItchUpload : EditorWindow
         AssetDatabase.SaveAssets();
 
         File.Delete(StampPath);
+        File.Delete(VersionPath);
         if (Directory.Exists(BuildDir))
             Directory.Delete(BuildDir, true); // an older build's files would be uploaded too
         Directory.CreateDirectory(BuildDir);
@@ -132,6 +136,7 @@ public class ItchUpload : EditorWindow
         // Hashed after the build: what the build itself saves in the project isn't a change.
         AssetDatabase.SaveAssets();
         File.WriteAllText(StampPath, Fingerprint());
+        File.WriteAllText(VersionPath, DateTime.Now.ToString("yyyyMMdd-HHmm"));
         Debug.Log($"WebGL build {BuildDir} ({report.summary.totalSize / (1024 * 1024)} MB)");
         return true;
     }
