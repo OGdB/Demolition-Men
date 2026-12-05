@@ -440,10 +440,14 @@ public sealed class ClipLab : EditorWindow
             KeyframeDistance = (uint)shot.fps,
         };
 #else
+        // The same 0.25 bits a pixel: the Recorder's "High" (about 17 Mbit/s at 1920x1920) breaks
+        // into blocks in a big collapse's dust.
         movie.EncoderSettings = new CoreEncoderSettings
         {
             Codec = CoreEncoderSettings.OutputCodec.MP4,
-            EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High,
+            EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom,
+            TargetBitRate = Mathf.Max(20f, shot.width * shot.height * shot.fps * 0.25f / 1e6f),
+            KeyframeDistance = (uint)shot.fps,
         };
 #endif
         movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = shot.width, OutputHeight = shot.height };
