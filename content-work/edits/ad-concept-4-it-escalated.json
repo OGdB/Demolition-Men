@@ -20,9 +20,9 @@
     },
     {
       "file": "content-work/media/raw/wrecking-ball/take1.mp4",
-      "at": "break",
-      "before": 0.5,
-      "after": 3.5,
+      "at": "collapse",
+      "before": 1.2,
+      "after": 2.8,
       "zoom": 1.3,
       "text": "DAY 3:\nA WRECKING BALL"
     },
@@ -41,8 +41,10 @@
       "at": "blast",
       "before": 0.6,
       "after": 4.4,
-      "zoom": 1.3,
-      "text": "DAY 6: GAS TANKS"
+      "zoom": 1.2,
+      "text": "DAY 6: GAS TANKS",
+      "x": 0.53,
+      "y": 0.72
     },
     {
       "file": "content-work/media/raw/tower/take1.mp4",
