@@ -45,6 +45,9 @@ namespace Demolition.Clips
         public bool charged;
         /// <summary>Cheat for bot footage: the players take no damage (pits and the camera's edge still count).</summary>
         public bool invincible;
+        /// <summary>Paint the X on the weak point of <see cref="building"/> (docs/hit-plan.md F1), as the
+        /// first levels do; without it a shot shows every building bare.</summary>
+        public bool weakMark;
         /// <summary>Show the HUD (and the touch controls with <see cref="touch"/>).</summary>
         public bool hud;
         public bool touch;
@@ -102,6 +105,7 @@ namespace Demolition.Clips
             foreach (string action in actions ?? new string[0])
                 if (ActionCatalog.FromId(action) == ActionCatalog.Default && action != ActionCatalog.Get(ActionCatalog.Default).Id)
                     errors.Add($"action '{action}': {string.Join(", ", Ids())}");
+            if (weakMark && building < 0) errors.Add("weakMark needs a building");
             if (camera == null || Array.IndexOf(CameraModes, camera.mode) < 0) errors.Add($"camera mode '{camera?.mode}': {string.Join(", ", CameraModes)}");
             bool director = false;
             for (int i = 0; i < steps.Length; i++)

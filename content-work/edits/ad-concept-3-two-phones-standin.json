@@ -1,0 +1,50 @@
+{
+  "out": "content-work/media/edits/ad-concept-3-two-phones-standin.mp4",
+  "size": [1080, 1920],
+  "fps": 60,
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.6,
+  "segments": [
+    {
+      "pair": [
+        {"file": "content-work/media/raw/site-coop-hero/take1.mp4", "start": 3},
+        {"file": "content-work/media/raw/site-coop-tnt/take1.mp4", "start": 0}
+      ],
+      "seconds": 2,
+      "text": "TWO PHONES."
+    },
+    {
+      "pair": [
+        {"file": "content-work/media/raw/site-coop-hero/take1.mp4", "start": 5},
+        {"file": "content-work/media/raw/site-coop-tnt/take1.mp4", "start": 2}
+      ],
+      "seconds": 4,
+      "text": "ONE WRECKING\nCREW."
+    },
+    {
+      "file": "content-work/media/raw/site-coop-tower/take1.mp4",
+      "at": "collapse",
+      "before": 1.0,
+      "after": 3.0,
+      "text": "SEND A CODE.\nYOU'RE IN."
+    },
+    {
+      "file": "content-work/media/raw/co-op/take1.mp4",
+      "at": "collapse",
+      "before": 2.0,
+      "after": 4.0,
+      "zoom": 1.4,
+      "x": 0.585,
+      "y": 0.6
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 4,
+      "texts": [
+        {"text": "TAG YOUR\nDEMOLITION PARTNER", "to": 2.0},
+        {"text": "FREE ON GOOGLE PLAY", "from": 2.0}
+      ]
+    }
+  ]
+}

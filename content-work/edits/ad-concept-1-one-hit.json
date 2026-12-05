@@ -1,0 +1,44 @@
+{
+  "out": "content-work/media/edits/ad-concept-1-one-hit.mp4",
+  "size": [1080, 1920],
+  "fps": 60,
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.6,
+  "segments": [
+    {
+      "file": "content-work/media/raw/ad-one-hit/take1.mp4",
+      "at": "collapse",
+      "before": 1.0,
+      "after": 3.0,
+      "texts": [
+        {"text": "ONE HIT.", "to": 1.0},
+        {"text": "WHOLE BUILDING.", "from": 1.0}
+      ],
+      "zoom": 1.6,
+      "x": 0.58,
+      "y": 0.5
+    },
+    {
+      "file": "content-work/media/raw/fall-town-02-rowhouse/take1.mp4",
+      "at": "collapse",
+      "before": 1.0,
+      "after": 3.0,
+      "zoom": 1.4,
+      "x": 0.56,
+      "y": 0.52
+    },
+    {
+      "file": "content-work/media/raw/fall-town-04-tower/take1.mp4",
+      "at": "collapse",
+      "before": 1.0,
+      "after": 3.0,
+      "text": "FIND THE WEAK POINT"
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 3,
+      "text": "FREE ON GOOGLE PLAY"
+    }
+  ]
+}

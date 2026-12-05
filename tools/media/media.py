@@ -7,6 +7,12 @@ takes (docs/store-media.md §3). Python 3 with Pillow; ffmpeg and ffprobe on the
     python tools/media/media.py gif     content-work/media/raw/one-hit/take2-16x9.mp4 --start 6 --length 6 [--width 800]
     python tools/media/media.py store   content-work/edits/store.json
     python tools/media/media.py edit    content-work/edits/short-one-hit.json
+    python tools/media/media.py make    content-work/edits/ad-concept-1-one-hit.json [--unity <editor>]
+
+make is edit after recording every take the cut list names that isn't on disk yet: it starts the
+Unity editor with -executeMethod ClipLab.RecordCli for those shots (the editor must be closed: it
+holds the project's lock), waits for the takes, then edits. So a new ad is a shot file in
+content-work/shots/ plus a cut list, and one command.
 
 A take is <shot>/take<n>.mp4 with its event log <shot>/take<n>.json (the ClipDirector's ShotLog:
 every collapse, break and blast at its video time). Paths in the JSON files are relative to the
@@ -19,7 +25,11 @@ A cut list (edit) has "out", "size", "fps", optional "music", "musicStart", "mus
   {"pair": [{"file": a, "start": s}, {"file": b, "start": s}], "seconds": d}   two devices at once
                                                   (a leg with "x", "y", "zoom" is cropped to fill its half)
   {"image": png, "seconds": d}                    a card (the logo at the end)
-and any of them may carry "text"; a stretch of a take may carry "zoom" (above 1: closer) with "x" and
+  {"image": png, "badge": png, "seconds": d}      the logo with a store badge under it (the CTA card)
+and any of them may carry "text", or "texts": [{"text": t, "from": s, "to": e}] for several in turn
+(seconds into the segment; "to" defaults to its end), and "marks": [{"label": "A", "x": .3, "y": .5,
+"from": s, "to": e, "color": "red"}] (lettered rings at shares of the frame, gold unless coloured);
+a stretch of a take may start with "freeze": s (its first frame held that long, silent); a stretch of a take may carry "zoom" (above 1: closer) with "x" and
 "y" (the crop's centre, shares of the width and height). Store screenshots (store) take "out", "ads" (the ads
 images too), "apple" (App Store sizes too, in apple-iphone/ and apple-ipad/) and "screenshots":
 [{"image", "name", "caption", "alt"}].
@@ -31,6 +41,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -366,7 +377,7 @@ def cmd_edit(a):
     fps = spec.get("fps", 60)
     out = path(spec["out"])
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    texts = [s.get("text", "") for s in spec["segments"]]
+    texts = [s.get("text", "") for s in spec["segments"]] + [c.get("text", "") for s in spec["segments"] for c in s.get("texts", [])]
     if spec.get("store"):
         hits = [(t, claims(t)) for t in texts if claims(t)]
         if hits:
@@ -382,7 +393,11 @@ def cmd_edit(a):
             place = {}
             if "image" in seg:
                 dur = float(seg.get("seconds", 2.5))
-                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", path(seg["image"])])
+                image = path(seg["image"])
+                if seg.get("badge"):
+                    image = os.path.join(tmp, f"card{i}.png")
+                    card_with_badge(path(seg["image"]), path(seg["badge"])).save(image)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", image])
                 filters.append(f"[{n}:v]scale={int(w * 0.8)}:{int(h * 0.6)}:force_original_aspect_ratio=decrease,"
                                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x{bytes(BACKGROUND).hex()},fps={fps},setsar=1,format=yuv420p[v{i}]")
                 filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[a{i}]")
@@ -425,13 +440,29 @@ def cmd_edit(a):
                 dur = end - start
                 n = add(["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", video])
                 crop = crop_filter(info["width"], info["height"], w, h, seg.get("zoom", 1.0), seg.get("x", 0.5), seg.get("y", 0.5))
-                filters.append(f"[{n}:v]{crop},fps={fps},format=yuv420p[v{i}]")
-                filters.append(audio_of(n, info["audio"], dur, i))
+                freeze = float(seg.get("freeze", 0))
+                hold = f",tpad=start_mode=clone:start_duration={freeze:.3f}" if freeze else ""
+                filters.append(f"[{n}:v]{crop},fps={fps}{hold},format=yuv420p[v{i}]")
+                dur += freeze
+                filters.append(audio_of(n, info["audio"], dur, i, freeze))
                 y_share = None
-            layer = os.path.join(tmp, f"text{i}.png")
-            text_layer(seg.get("text", ""), w, h, y_share, **place).save(layer)
-            n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
-            filters.append(f"[v{i}][{n}:v]overlay=0:0:shortest=1,format=yuv420p[t{i}]")
+            cards = seg.get("texts") or ([{"text": seg["text"]}] if seg.get("text") else [])
+            src = f"v{i}"
+            for k, card in enumerate(cards):
+                layer = os.path.join(tmp, f"text{i}_{k}.png")
+                text_layer(card.get("text", ""), w, h, y_share, **place).save(layer)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
+                shown = f"between(t,{float(card.get('from', 0)):.3f},{float(card.get('to', dur)):.3f})"
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[t{i}_{k}]")
+                src = f"t{i}_{k}"
+            for k, mark in enumerate(seg.get("marks", [])):
+                layer = os.path.join(tmp, f"mark{i}_{k}.png")
+                mark_layer(mark, w, h).save(layer)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
+                shown = f"between(t,{float(mark.get('from', 0)):.3f},{float(mark.get('to', dur)):.3f})"
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[m{i}_{k}]")
+                src = f"m{i}_{k}"
+            filters.append(f"[{src}]format=yuv420p[t{i}]")
             pairs.append(f"[t{i}][a{i}]")
             total += dur
         filters.append(f"{''.join(pairs)}concat=n={len(pairs)}:v=1:a=1[v][game]")
@@ -449,6 +480,126 @@ def cmd_edit(a):
     print(f"{out}: {total:.1f}s")
 
 
+MARK_COLOURS = {"gold": (255, 196, 40), "red": (230, 40, 40), "green": (60, 200, 80)}
+
+
+def mark_layer(mark, w, h):
+    """A full-frame transparent PNG with a lettered ring (the quiz's A, B, C) centred at the
+    mark's x, y (shares of the frame), in the title's font and ink."""
+    layer = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(layer)
+    r = int(min(w, h) * 0.07)
+    cx, cy = int(w * mark["x"]), int(h * mark["y"])
+    colour = MARK_COLOURS.get(mark.get("color", "gold"), MARK_COLOURS["gold"]) + (255,)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=INK[:3] + (200,), outline=colour, width=max(4, r // 6))
+    font = ImageFont.truetype(FONT, int(r * 1.1))
+    d.text((cx, cy), mark["label"], font=font, fill=colour, anchor="mm", stroke_width=max(2, r // 14), stroke_fill=INK[:3] + (255,))
+    return layer
+
+
+def card_with_badge(logo_path, badge_path):
+    """The CTA card: the logo, and the store badge under it at half its width. The badge is used as
+    it comes (Google's rules: never recoloured or cut); a missing one stops the edit."""
+    if not os.path.exists(badge_path):
+        die(f"no store badge at {badge_path}: download Google's official 'Get it on Google Play' PNG "
+            "from https://play.google.com/intl/en_us/badges/ and save it there (ads may use it)")
+    logo = Image.open(logo_path).convert("RGBA")
+    badge = Image.open(badge_path).convert("RGBA")
+    bw = logo.width // 2
+    badge = badge.resize((bw, round(badge.height * bw / badge.width)), Image.LANCZOS)
+    gap = logo.height // 2
+    card = Image.new("RGBA", (logo.width, logo.height + gap + badge.height))
+    card.alpha_composite(logo, (0, 0))
+    card.alpha_composite(badge, ((logo.width - bw) // 2, logo.height + gap))
+    return card
+
+
+# ---- make: record what a cut list needs, then edit --------------------------------------
+
+TAKE = re.compile(r"(?:^|/)content-work/media/raw/([^/]+)/take(\d+)\.mp4$")
+
+
+def last_take(shot):
+    """The highest take number on disk for a shot (its MP4, log, crops, or a WebM converting)."""
+    folder = path(f"content-work/media/raw/{shot}")
+    numbers = [int(m.group(1)) for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+               if (m := re.match(r"take(\d+)", f))]
+    return max(numbers, default=0)
+
+
+def unity_editor(given):
+    if given or os.environ.get("UNITY_EDITOR"):
+        return given or os.environ["UNITY_EDITOR"]
+    version = re.search(r"m_EditorVersion: (\S+)", open(path("Demolition Men/ProjectSettings/ProjectVersion.txt")).read()).group(1)
+    if sys.platform == "win32":
+        return rf"C:\Program Files\Unity\Hub\Editor\{version}\Editor\Unity.exe"
+    if sys.platform == "darwin":
+        return f"/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity"
+    return os.path.expanduser(f"~/Unity/Hub/Editor/{version}/Editor/Unity")
+
+
+def missing_takes(spec):
+    """{shot: highest take number the cut list names} for every take not on disk yet."""
+    need = {}
+    for seg in spec["segments"]:
+        for leg in [seg] + seg.get("pair", []):
+            f = leg.get("file")
+            if not f or os.path.exists(path(f)):
+                continue
+            m = TAKE.search(f.replace("\\", "/"))
+            if not m or not os.path.exists(path(f"content-work/shots/{m.group(1)}.json")):
+                die(f"{f} is not on disk and no shot file in content-work/shots records it")
+            need[m.group(1)] = max(need.get(m.group(1), 0), int(m.group(2)))
+    return need
+
+
+def record(need, editor, timeout):
+    """Record the takes with the Clip Lab from the command line, then wait for their MP4s (on
+    Linux the editor quits while ffmpeg still turns its WebMs into them)."""
+    by_count = {}
+    for shot, n in need.items():
+        webm = path(f"content-work/media/raw/{shot}/take{n}.webm")
+        count = n - last_take(shot)
+        if os.path.exists(webm):
+            continue  # recorded, still converting
+        if count < 1:
+            die(f"{shot}: take{n}.mp4 is missing but later takes exist; point the cut list at one that is there")
+        by_count.setdefault(count, []).append(shot)
+    if by_count and not os.path.exists(editor):
+        die(f"no Unity editor at {editor}: pass --unity or set UNITY_EDITOR")
+    for count, shots in by_count.items():
+        log = path(f"content-work/media/raw/unity-{'-'.join(shots)[:60]}.log")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        print(f"recording {', '.join(shots)} ({count} take{'s' if count > 1 else ''} each); editor log: {log}")
+        run = subprocess.run([editor, "-projectPath", path("Demolition Men"), "-executeMethod", "ClipLab.RecordCli",
+                              "-shots", ",".join(shots), "-takes", str(count), "-logFile", log], timeout=timeout)
+        if run.returncode != 0:
+            die(f"the Clip Lab failed (exit {run.returncode}); see 'Clip Lab:' lines in {log}")
+    takes = [path(f"content-work/media/raw/{shot}/take{n}") for shot, n in need.items()]
+    for _ in range(timeout // 5):
+        waiting = [t for t in takes if not os.path.exists(t + ".mp4")]
+        broken = [t for t in waiting if not os.path.exists(t + ".webm")]
+        if broken:
+            die(f"no take at {broken[0]}.mp4 (a failed conversion leaves {broken[0]}.ffmpeg.txt)")
+        if not waiting:
+            break
+        time.sleep(5)
+    else:
+        die(f"still converting after {timeout} s: {waiting}")
+    for t in takes:
+        log = log_of(t + ".mp4") or {}
+        if log.get("timeouts"):
+            print(f"warning: {t}: steps timed out: {log['timeouts']} (watch the take before it goes out)")
+
+
+def cmd_make(a):
+    spec = json.load(open(arg(a.spec)))
+    need = missing_takes(spec)
+    if need:
+        record(need, unity_editor(a.unity), a.timeout)
+    cmd_edit(a)
+
+
 def moment(seg, video, duration):
     """A segment's start and end: given, or around its take's biggest collapse (first blast,
     first break) with "at", so a cut list still fits after the take is recorded again."""
@@ -462,9 +613,10 @@ def moment(seg, video, duration):
     return max(0.0, t - float(seg.get("before", 2))), min(duration, t + float(seg.get("after", 3)))
 
 
-def audio_of(n, has_audio, dur, i):
+def audio_of(n, has_audio, dur, i, delay=0.0):
     if has_audio:
-        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration={dur:.3f}[a{i}]"
+        late = f"adelay={int(delay * 1000)}:all=1," if delay else ""
+        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,{late}apad,atrim=duration={dur:.3f}[a{i}]"
     return f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[a{i}]"
 
 
@@ -502,6 +654,11 @@ def main():
     c = sub.add_parser("edit", help="a Short or the trailer from a cut list")
     c.add_argument("spec")
     c.set_defaults(run=cmd_edit)
+    c = sub.add_parser("make", help="record the takes a cut list needs that aren't on disk (Unity editor), then edit")
+    c.add_argument("spec")
+    c.add_argument("--unity", help="the Unity editor executable (else UNITY_EDITOR, else the Hub's default for the project's version)")
+    c.add_argument("--timeout", type=int, default=3600, help="seconds for the recording and for the conversion")
+    c.set_defaults(run=cmd_make)
     a = p.parse_args()
     a.run(a)
 
