@@ -339,6 +339,15 @@ Galaxy Store badge the same way once the game is there.
 BUILDING., the rowhouse falling, the town tower with FIND THE WEAK POINT, the end card with FREE
 ON GOOGLE PLAY; 15 s, 1080×1920. The other two buildings use the takes already on disk.
 
+**Concepts 2 to 5** (`edits/ad-concept-2…5-*.json`) use takes the Clip Lab already records:
+2 (*Where would you hit it?*, 20 s) freezes the first frame of `wrecking-ball` and
+`fall-port-02-office` for 3 s under lettered rings (`marks`; put C on the real weak point after
+looking at a still, the positions in the file are first guesses); 4 (*It escalated quickly*,
+25 s) climbs from the shack to the tower; 5 (*Meet the crew*, 25 s) strings five actions with the
+music low. 3 (*Two phones*) needs takes made by hand: two phones online recorded with
+`adb shell screenrecord` (§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on
+the phones as `hands.mp4`; until they are there `make` stops and names the missing file.
+
 ## 4. Session plan, 2026-10-23
 
 **Setup (you, about 20 minutes):**

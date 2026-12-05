@@ -27,7 +27,9 @@ A cut list (edit) has "out", "size", "fps", optional "music", "musicStart", "mus
   {"image": png, "seconds": d}                    a card (the logo at the end)
   {"image": png, "badge": png, "seconds": d}      the logo with a store badge under it (the CTA card)
 and any of them may carry "text", or "texts": [{"text": t, "from": s, "to": e}] for several in turn
-(seconds into the segment; "to" defaults to its end); a stretch of a take may carry "zoom" (above 1: closer) with "x" and
+(seconds into the segment; "to" defaults to its end), and "marks": [{"label": "A", "x": .3, "y": .5,
+"from": s, "to": e, "color": "red"}] (lettered rings at shares of the frame, gold unless coloured);
+a stretch of a take may start with "freeze": s (its first frame held that long, silent); a stretch of a take may carry "zoom" (above 1: closer) with "x" and
 "y" (the crop's centre, shares of the width and height). Store screenshots (store) take "out", "ads" (the ads
 images too), "apple" (App Store sizes too, in apple-iphone/ and apple-ipad/) and "screenshots":
 [{"image", "name", "caption", "alt"}].
@@ -438,8 +440,11 @@ def cmd_edit(a):
                 dur = end - start
                 n = add(["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", video])
                 crop = crop_filter(info["width"], info["height"], w, h, seg.get("zoom", 1.0), seg.get("x", 0.5), seg.get("y", 0.5))
-                filters.append(f"[{n}:v]{crop},fps={fps},format=yuv420p[v{i}]")
-                filters.append(audio_of(n, info["audio"], dur, i))
+                freeze = float(seg.get("freeze", 0))
+                hold = f",tpad=start_mode=clone:start_duration={freeze:.3f}" if freeze else ""
+                filters.append(f"[{n}:v]{crop},fps={fps}{hold},format=yuv420p[v{i}]")
+                dur += freeze
+                filters.append(audio_of(n, info["audio"], dur, i, freeze))
                 y_share = None
             cards = seg.get("texts") or ([{"text": seg["text"]}] if seg.get("text") else [])
             src = f"v{i}"
@@ -450,6 +455,13 @@ def cmd_edit(a):
                 shown = f"between(t,{float(card.get('from', 0)):.3f},{float(card.get('to', dur)):.3f})"
                 filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[t{i}_{k}]")
                 src = f"t{i}_{k}"
+            for k, mark in enumerate(seg.get("marks", [])):
+                layer = os.path.join(tmp, f"mark{i}_{k}.png")
+                mark_layer(mark, w, h).save(layer)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
+                shown = f"between(t,{float(mark.get('from', 0)):.3f},{float(mark.get('to', dur)):.3f})"
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[m{i}_{k}]")
+                src = f"m{i}_{k}"
             filters.append(f"[{src}]format=yuv420p[t{i}]")
             pairs.append(f"[t{i}][a{i}]")
             total += dur
@@ -466,6 +478,23 @@ def cmd_edit(a):
         ffmpeg(inputs + ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", "[a]", "-r", str(fps)]
                + h264() + AUDIO + [out])
     print(f"{out}: {total:.1f}s")
+
+
+MARK_COLOURS = {"gold": (255, 196, 40), "red": (230, 40, 40), "green": (60, 200, 80)}
+
+
+def mark_layer(mark, w, h):
+    """A full-frame transparent PNG with a lettered ring (the quiz's A, B, C) centred at the
+    mark's x, y (shares of the frame), in the title's font and ink."""
+    layer = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(layer)
+    r = int(min(w, h) * 0.07)
+    cx, cy = int(w * mark["x"]), int(h * mark["y"])
+    colour = MARK_COLOURS.get(mark.get("color", "gold"), MARK_COLOURS["gold"]) + (255,)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=INK[:3] + (200,), outline=colour, width=max(4, r // 6))
+    font = ImageFont.truetype(FONT, int(r * 1.1))
+    d.text((cx, cy), mark["label"], font=font, fill=colour, anchor="mm", stroke_width=max(2, r // 14), stroke_fill=INK[:3] + (255,))
+    return layer
 
 
 def card_with_badge(logo_path, badge_path):
@@ -584,9 +613,10 @@ def moment(seg, video, duration):
     return max(0.0, t - float(seg.get("before", 2))), min(duration, t + float(seg.get("after", 3)))
 
 
-def audio_of(n, has_audio, dur, i):
+def audio_of(n, has_audio, dur, i, delay=0.0):
     if has_audio:
-        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration={dur:.3f}[a{i}]"
+        late = f"adelay={int(delay * 1000)}:all=1," if delay else ""
+        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,{late}apad,atrim=duration={dur:.3f}[a{i}]"
     return f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[a{i}]"
 
 
