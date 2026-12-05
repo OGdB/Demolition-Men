@@ -18,6 +18,10 @@ to keep them in `content-work/media/` and upload from there.
 |---|---|---|---|
 | Google Play | Screenshots | 4–8, 16:9, 1920×1080 or larger, PNG without alpha | Caption at most 20% of the image; alt text 140 characters or less. Set in `content-work/edits/store.json`. |
 | Google Play | Feature graphic, icon | 1024×500, 512×512 | Done: `brand/feature-graphic.png`, `brand/icon-512.png`. |
+| Galaxy Store | Icon | 512×512 PNG, at most 1 MB | `brand/icon-512.png`. |
+| Galaxy Store | Screenshots | 4–8, 2:1 landscape, 320–3840 px a side, PNG or JPEG | Crop the 3840×2160 masters to 3840×1920. No caption may name another store. |
+| Apple App Store (later) | Screenshots | 2868×1320 (6.9" iPhone), 2752×2064 (13" iPad) | Made already: `store/apple-iphone/`, `store/apple-ipad/` (`"apple": true` in `store.json`). |
+| Every page off the stores | Store badges | Each store's official badge, unaltered | Google Play, Galaxy Store, App Store badges from each store's brand page; only once that store's listing is live. |
 | itch.io | Cover image | 630×500 (shown smaller in browse) | Must read at 315×250. A GIF is allowed. 3 MB at most. |
 | itch.io | Banner | up to 960 wide, about 300 high | Replaces the title on the page, so it carries the logo. 3 MB at most. |
 | itch.io | Screenshots | 3–5, shown 347 px wide in the sidebar | GIFs allowed. **3 MB at most per file**: the current GIFs (6–13 MB) are too big for itch. |
@@ -95,7 +99,8 @@ same stills without the caption bar (the raw `take*-*.png` at 3840×2160, scaled
 1. GIF 1 trim, then the itch-sized copies of GIFs 1–3.
 2. Screenshot A and GIF 5 (special moves are not on any store image yet).
 3. GIF 4 (co-op).
-4. Cover F and banner G for the itch page.
-5. Screenshot B and C: need two phones and a release build, so they need you.
-6. Screenshot E, rainbow stars: needs a run within par, by hand.
-7. GIFs 6 and 7, and screenshot D, if time allows.
+4. The Galaxy Store set: the 8 screenshots cropped to 3840×1920 (2:1).
+5. Cover F and banner G for the itch page.
+6. Screenshot B and C: need two phones and a release build, so they need you.
+7. Screenshot E, rainbow stars: needs a run within par, by hand.
+8. GIFs 6 and 7, and screenshot D, if time allows.

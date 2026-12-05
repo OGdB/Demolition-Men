@@ -3,11 +3,17 @@
 **Status:** draft, 2026-12-05. For you to paste and edit. One source for every store page and
 portal, so the wording stays the same everywhere.
 
-**Where it can go now.** The Google Play listing is the real one (launch week of 11 Jan 2027).
-There is no browser release for now (roadmap D28), so an itch.io page can only be a
-**coming-soon page**: no playable build, the trailer, screenshots and a link to Play. The
-portal section at the end (CrazyGames and the like) waits until D28 changes. It is written so
-it is ready the day it does.
+**Where players get it: phone app stores.** Every page here exists to send people to a phone
+download. Google Play is the main store (launch week of 11 Jan 2027), the Samsung Galaxy Store
+the second (no fee, section 6), and the Apple App Store maybe later (it costs $99 a year). The
+web is for finding the game, not for playing it: the itch.io page (section 5) is a showcase that
+links to the phone stores, and there is no browser release (roadmap D28). The portal copy
+(section 7) is parked until that changes.
+
+**The call to action, everywhere outside a store's own listing:** *Get Demolition Men on your
+phone*, then one button per store that is live (Google Play, Galaxy Store, App Store), with
+each store's official badge. Never inside a store's listing: Play bans calls to action in its
+graphics, and Samsung bans mentioning other stores in its metadata.
 
 Facts this copy relies on, checked against the code on 2026-12-05: 12 campaign streets in 3
 cities plus the Tutorial and a daily street; 9 crew actions; online co-op through a 6-letter
@@ -30,7 +36,7 @@ the Play text altogether, so they can be reused anywhere.
 | Play short description (80 max) | Find the weak point. Bring the whole building down, with a friend. | 66 |
 | itch.io short description (one line under the title) | Co-op demolition: find the weak point, drop the whole building. | 63 |
 | One-liner for posts and e-mails | A 2D co-op demolition game where one well-placed hit brings a whole building down. | 82 |
-| Tweet-length (under 200) | Demolition Men: punch out the right support and the whole building comes down. Two players, one screen or two phones. Coming to Google Play in January. | 151 |
+| Tweet-length (under 200) | Demolition Men: punch out the right support and the whole building comes down. Two players, one screen or two phones. Coming to phones in January. | 146 |
 
 ---
 
@@ -107,33 +113,96 @@ metadata fields already say, such as multiplayer and platforms)
   page has no inputs to list).
 - Average session: A few minutes. Language: English. Accessibility: Configurable controls is
   not true yet, so leave it unticked.
-- Release status: In development, with "Coming soon to Google Play, January 2027" in the body.
+- Release status: In development until launch, with "Coming to Android phones in January 2027" in the body (section 5).
 
-**Search words** (for portal keyword fields and Play's description, already used above):
+**Galaxy Store**
+- Category: Games ▸ Action. Age rating: from the IARC answers (cartoon violence, no blood).
+- Search keywords (optional field): the search words below.
+
+**Search words** (for store and portal keyword fields and Play's description, already used above):
 demolition, destruction, wreck, building collapse, co-op, two player, dynamite, wrecking ball,
 physics, pixel art.
 
 ---
 
-## 5. itch.io coming-soon page
+## 5. itch.io page: a showcase that sends players to their phone
+
+No playable build: the page shows the game and hands the visitor to a phone store. Set its
+kind to "Games", status "In development" until launch, then "Released"; leave "Downloadable"
+and "Playable in browser" off.
 
 Body, above the long description:
 
 ```text
-Coming to Google Play in January 2027.
+GET DEMOLITION MEN ON YOUR PHONE
+[Google Play badge]  [Galaxy Store badge]
 
 [trailer embed]
-
-No browser build for now. Follow this page to hear when Demolition Men launches.
 ```
 
-Then section 2 from "Demolition Men is a loud..." on, then the links: Google Play (once the
-listing is live), YouTube, Discord, Bluesky. itch.io lists the page under Most Recent the
-moment it is published, so publish it only once it is complete.
+Before launch, the first line reads "Coming to Android phones in January 2027" and the badges
+wait (Play's pre-registration link can stand in once it exists). Then section 2 from
+"Demolition Men is a loud..." on, then the store badges again at the bottom, then YouTube,
+Discord and Bluesky. itch.io lists the page under Most Recent the moment it is published, so
+publish it only once it is complete.
 
 ---
 
-## 6. Web portals (waits for roadmap D28)
+## 6. Samsung Galaxy Store
+
+No fee to register or publish (Samsung takes a share only of sales through its own
+checkout). Checked 2026-12-05 against Samsung's
+[Get Started](https://developer.samsung.com/galaxy-store/prepare.html),
+[Register Your App](https://developer.samsung.com/galaxy-store/launch.html),
+[FAQ](https://developer.samsung.com/galaxy-store/faq.html) and
+[App Distribution Guide](https://developer.samsung.com/galaxy-store/distribution-guide.html).
+
+**Listing text.** Same as Play, with one rule that matters: the metadata (title, description,
+tags, screenshots, seller name) must not promote other app stores or platforms, and must not
+use Samsung's names or imply a tie with Samsung. The long description in section 2 names no
+store, so it goes in as it is.
+
+| Field | Text |
+|---|---|
+| App title | Demolition Men |
+| Short description | Find the weak point. Bring the whole building down, with a friend. |
+| Description | Section 2 as it is |
+| Search keywords | The search words in section 4 |
+| Support e-mail, privacy policy URL | The same as on Play (the privacy page the relay serves) |
+| YouTube URL (optional) | The trailer |
+
+Samsung's pages give no character limits; the Seller Portal shows them when you fill it in.
+Play's limits (30, 80, 4,000) are a safe guess.
+
+**Graphics** (sizes in `capture-list.md` §1)
+- Icon: 512×512 PNG, at most 1 MB: `brand/icon-512.png`.
+- Screenshots: 4–8, 2:1 landscape, 320–3840 px a side, PNG or JPEG. Samsung gives no exact
+  pixel size; 3840×1920 from the 3840×2160 masters (crop 120 px off the top and bottom) fits.
+  Use the uncaptioned frames or re-caption them: a caption must not say "Google Play".
+- No feature graphic or promo video required. Samsung asks for art only if it picks the game
+  for an editorial feature.
+
+**Before the first upload** (these are not listing copy, but they decide whether a Galaxy
+release works):
+- A commercial seller account, needed for free apps too: the organization's D-U-N-S number,
+  a company-domain e-mail and a PayPal or bank account in the same country. Approval takes
+  days; D-U-N-S checks up to 10 business days.
+- The binary: an APK or an AAB (Samsung turns an AAB into one APK and must then hold the
+  signing key). Target API 33 or higher and 64-bit: the Play build already is (API 36,
+  ARM64).
+- **REMOVE ADS:** the purchase goes through Unity IAP's Google Play store. Samsung recommends
+  a separate package name for an app on both stores that sells through Samsung In-App
+  Purchase, and a Galaxy Store build probably can't sell through Google Play. To check
+  before the Galaxy build: whether Galaxy needs Samsung IAP for the purchase, or ships with
+  the purchase hidden (the shop already hides it where no store sells it).
+- Ads must have a visible close or skip button (AdMob's do). No login, so the review needs
+  no test account.
+
+---
+
+---
+
+## 7. Web portals (waits for roadmap D28)
 
 For CrazyGames, Poki and similar, once a browser build is released. CrazyGames has no
 character limits on its fields. Portal players arrive cold and decide within seconds, so the
