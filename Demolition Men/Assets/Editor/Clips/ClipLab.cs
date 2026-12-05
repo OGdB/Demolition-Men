@@ -18,7 +18,8 @@ using UnityEngine;
 /// scene, waits for the <see cref="ClipDirector"/> to be ready, records at a constant frame
 /// rate until the shot ends, and leaves play mode. The queue lives in SessionState, so it
 /// survives the domain reload of every play mode. Agents call <see cref="Record"/>,
-/// <see cref="RecordAll"/>, <see cref="Preview"/> and <see cref="Stop"/> through the Unity MCP.
+/// <see cref="RecordAll"/>, <see cref="Preview"/> and <see cref="Stop"/> through the Unity MCP,
+/// or start the editor with <see cref="RecordCli"/>, which quits it when the takes are done.
 /// </summary>
 [InitializeOnLoad]
 public sealed class ClipLab : EditorWindow
@@ -26,6 +27,8 @@ public sealed class ClipLab : EditorWindow
     private const string QueueKey = "Demolition.Clips.Queue";
     private const string CurrentKey = "Demolition.Clips.Current";
     private const string NextKey = "Demolition.Clips.Next"; // the take ended: start the next one
+    private const string CliKey = "Demolition.Clips.Cli";       // started by RecordCli: quit when the queue is done
+    private const string FailedKey = "Demolition.Clips.Failed"; // a take failed: RecordCli exits with 1
     private const double BootTimeout = 30;
     /// <summary>A director still setting up after this long (the building never streamed in,
     /// the run never started) ends its take, so an unattended batch moves on.</summary>
@@ -43,6 +46,7 @@ public sealed class ClipLab : EditorWindow
     private static double _enteredAt;
     private static double _requestedAt; // 0 once play mode came
     private static bool _skipping;      // the take is given up, the queue goes on
+    private static bool _deferStart;    // RecordCli: queue only, Tick starts the first take
     private Vector2 _scroll;
     private int _takes;
 
@@ -67,6 +71,52 @@ public sealed class ClipLab : EditorWindow
     {
         foreach (string path in ShotFiles())
             Enqueue(Path.GetFileNameWithoutExtension(path), takes, true);
+    }
+
+    /// <summary>From the command line, with the editor closed (it holds the project's lock):
+    /// <c>Unity -projectPath "Demolition Men" -executeMethod ClipLab.RecordCli -shots one-hit,tower [-takes 1] [-preview]</c>.
+    /// Records the shots' takes like <see cref="Record"/> and quits the editor when the queue is done:
+    /// exit code 0 when every take ran, 1 when one failed (the reason is in the log). Not with
+    /// -batchmode: the Recorder records the Game view, which batch mode never draws. On Linux the
+    /// takes are still turning into MP4s when it quits (<c>tools/media/media.py make</c> waits for them).</summary>
+    public static void RecordCli()
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        string shots = ArgAfter(args, "-shots");
+        int.TryParse(ArgAfter(args, "-takes"), out int takes);
+        bool preview = Array.IndexOf(args, "-preview") >= 0;
+        if (string.IsNullOrEmpty(shots))
+        {
+            Debug.LogError("Clip Lab: -executeMethod ClipLab.RecordCli needs -shots id[,id...]");
+            EditorApplication.Exit(1);
+            return;
+        }
+        SessionState.SetBool(CliKey, true);
+        SessionState.SetBool(FailedKey, false);
+        _deferStart = true;
+        foreach (string id in shots.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!File.Exists(PathOf(id.Trim())))
+                Fail($"no shot file {PathOf(id.Trim())}");
+            else if (preview)
+                Preview(id.Trim());
+            else
+                Record(id.Trim(), takes);
+        }
+        _deferStart = false;
+        SessionState.SetBool(NextKey, true); // Tick starts the first take once the editor is idle
+    }
+
+    private static string ArgAfter(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    private static void Fail(string message)
+    {
+        Debug.LogError("Clip Lab: " + message);
+        SessionState.SetBool(FailedKey, true);
     }
 
     /// <summary>Drop the queue and end the take that is playing.</summary>
@@ -191,7 +241,7 @@ public sealed class ClipLab : EditorWindow
         ShotSpec shot = Load(id, out List<string> errors);
         if (errors.Count > 0)
         {
-            Debug.LogError($"Clip Lab: {id}: {string.Join("; ", errors)}");
+            Fail($"{id}: {string.Join("; ", errors)}");
             return;
         }
         if (EditorApplication.isPlaying && Current == null)
@@ -205,7 +255,7 @@ public sealed class ClipLab : EditorWindow
         for (int take = first; take < first + count; take++)
             queue.Add($"{id}|{take}|{(record ? 1 : 0)}");
         SaveQueue(queue);
-        if (EditorApplication.isPlayingOrWillChangePlaymode || Current != null)
+        if (EditorApplication.isPlayingOrWillChangePlaymode || Current != null || _deferStart)
             return; // the take that is playing starts the next one when it ends
         if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             StartNext();
@@ -256,7 +306,7 @@ public sealed class ClipLab : EditorWindow
         ShotSpec shot = Load(id, out List<string> errors);
         if (errors.Count > 0)
         {
-            Debug.LogError($"Clip Lab: {id}: {string.Join("; ", errors)}");
+            Fail($"{id}: {string.Join("; ", errors)}");
             StartNext();
             return;
         }
@@ -288,7 +338,7 @@ public sealed class ClipLab : EditorWindow
                 StopRecorder();
                 if (Current != null && ClipDirector.Current != null && ClipDirector.Current.State != ClipDirector.Stage.Done && !_skipping)
                 {
-                    Debug.Log("Clip Lab: stopped before the shot ended; the queue is dropped.");
+                    Fail("stopped before the shot ended; the queue is dropped.");
                     SessionState.EraseString(QueueKey);
                 }
                 break;
@@ -313,13 +363,21 @@ public sealed class ClipLab : EditorWindow
                 SessionState.SetBool(NextKey, false);
                 StartNext();
             }
+            else if (SessionState.GetBool(CliKey, false) && Current == null && Queue().Count == 0
+                     && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                bool failed = SessionState.GetBool(FailedKey, false);
+                SessionState.EraseBool(CliKey);
+                Debug.Log($"Clip Lab: the command line's takes are done{(failed ? ", with failures" : "")}; quitting.");
+                EditorApplication.Exit(failed ? 1 : 0);
+            }
             return;
         }
         if (!EditorApplication.isPlayingOrWillChangePlaymode)
         {
             if (_requestedAt > 0 && EditorApplication.timeSinceStartup - _requestedAt > StartTimeout)
             {
-                Debug.LogError($"Clip Lab: {Current} never entered play mode (compile errors?); the queue is dropped.");
+                Fail($"{Current} never entered play mode (compile errors?); the queue is dropped.");
                 SessionState.EraseString(CurrentKey);
                 SessionState.EraseString(QueueKey);
             }
@@ -332,14 +390,14 @@ public sealed class ClipLab : EditorWindow
         {
             if (EditorApplication.timeSinceStartup - _enteredAt > BootTimeout)
             {
-                Debug.LogError("Clip Lab: the shot never started; see the Console for why.");
+                Fail("the shot never started; see the Console for why.");
                 EditorApplication.isPlaying = false;
             }
             return;
         }
         if (director.State == ClipDirector.Stage.Setup && EditorApplication.timeSinceStartup - _enteredAt > SetupTimeout)
         {
-            Debug.LogError($"Clip Lab: {Current} never got ready (its building didn't stream in, or the run didn't start); skipped.");
+            Fail($"{Current} never got ready (its building didn't stream in, or the run didn't start); skipped.");
             _skipping = true;
             EditorApplication.isPlaying = false;
             return;
@@ -349,7 +407,7 @@ public sealed class ClipLab : EditorWindow
             _recorder = StartRecorder(director.Shot, director.OutputBase);
             if (_recorder == null)
             {
-                Debug.LogError("Clip Lab: the recorder didn't start.");
+                Fail("the recorder didn't start.");
                 EditorApplication.isPlaying = false;
                 return;
             }

@@ -276,11 +276,14 @@ namespace Demolition.Levels
         // The painted X on the weak point of the level's first buildings (LevelSpec.weakMarks).
         private void MarkWeakPoint(DestructibleBuilding building, int index)
         {
-#if UNITY_EDITOR
-            if (Clips.ClipDirector.Current != null)
-                return; // store footage shows the buildings bare
-#endif
             SpecBlock weak = _layout.WeakMark(index);
+#if UNITY_EDITOR
+            // Store footage shows the buildings bare, unless the shot asks for the X on its building.
+            Clips.ShotSpec shot = Clips.ClipDirector.Current != null ? Clips.ClipDirector.Current.Shot : null;
+            if (shot != null)
+                weak = shot.weakMark && index == shot.building && !_layout.Buildings[index].IsProp
+                    ? BuildingValidator.WeakPoint(_layout.Buildings[index].Spec, out _) : null;
+#endif
             if (weak != null && building.TryGetBlock(weak.Rect.min, out BuildingBlock block))
                 WeakPointMark.Paint(block);
         }
