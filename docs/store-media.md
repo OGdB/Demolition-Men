@@ -334,6 +334,39 @@ Google Play* badge under it, from <https://play.google.com/intl/en_us/badges/>, 
 the badge; the store listing video may not (`store: true` cut lists refuse FREE anyway). Add the
 Galaxy Store badge the same way once the game is there.
 
+`make --again` records every take the cut list names again, for a new build (new sounds, art
+or lighting): it moves `raw/<shot>/` aside to `raw/<shot>.old-<time>` first. Takes no shot file
+records (the phone, runs by hand) stay as they are.
+
+### 3.7 Ad packs: what each network gets (2026-12-18)
+
+```
+python tools/media/media.py pack content-work/ads/launch.json [--again]
+```
+
+A campaign file (`content-work/ads/*.json`) names the cut lists (each with `also`: the other
+shapes it should come in), the image folders and the ad text, per network where it differs.
+`pack` makes any video that isn't on disk (`make`; with `--again` it records and remakes all of
+them), renders the other shapes (the video whole over a blurred, darker fill of itself, so no
+caption is cropped), and writes `content-work/media/ads/<name>/`:
+
+- `google/`, `tiktok/`, `meta/`, `youtube/`: `videos/` and `images/` holding only what passes
+  that network's checks (`NETWORKS` in `media.py`: shapes, seconds, MB, sound), and `text.txt`
+  with the headlines, descriptions or ad texts that fit its limits and the Play link with an
+  install referrer per network (`utm_source=tiktok`, …), so Play Console's acquisition report
+  shows which network brought an install;
+- `CHECKLIST.md`: per network, where in its ads manager it all goes, the files, the text, what
+  was left out and why, and the gaps (a shape no video comes in);
+- `manifest.json`: the same for scripts.
+
+What stays manual, and why:
+
+| Step | Why not automated |
+|---|---|
+| Uploading to YouTube | The YouTube Data API locks uploads from an unaudited API project to private, and the audit takes weeks. Google Ads uploads a video file to the linked channel as unlisted itself, so the ads don't need it; the Shorts and the trailer go up through YouTube Studio. |
+| Creating campaigns (Google Ads, TikTok, Meta) | Each spends money and accepts terms: Oeds presses. The Google Ads API needs an approved developer token, TikTok's and Meta's marketing APIs an app review; not worth it for one launch burst. An agent can fill the forms in Chrome from the pack; Oeds picks the files in the upload dialog and presses Publish. |
+| Picking the winners | A few days of each network's numbers; then cut the losers (`marketing.md` §4). |
+
 **Concept 1, One hit** (the first of five ad concepts, 2026-12-05): `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
 `edits/ad-concept-1-one-hit.json`: the X hit and the collapse at 0.3× with ONE HIT. then WHOLE
 BUILDING., the rowhouse falling, the town tower with FIND THE WEAK POINT, the end card with FREE

@@ -8,6 +8,13 @@ takes (docs/store-media.md §3). Python 3 with Pillow; ffmpeg and ffprobe on the
     python tools/media/media.py store   content-work/edits/store.json
     python tools/media/media.py edit    content-work/edits/short-one-hit.json
     python tools/media/media.py make    content-work/edits/ad-concept-1-one-hit.json [--unity <editor>]
+    python tools/media/media.py pack    content-work/ads/launch.json
+
+pack turns a campaign file (content-work/ads/*.json) into content-work/media/ads/<name>/: a folder per
+ad network (google, tiktok, meta, youtube) with the videos, images and text that network takes, each
+checked against NETWORKS (shape, length, size, sound, text length), the Play link tagged per network,
+and CHECKLIST.md saying what goes where. A video with "also": ["16x9", "1x1"] gets those shapes too,
+whole over a blurred fill of itself. Videos not on disk are made first (make).
 
 make is edit after recording every take the cut list names that isn't on disk yet: it starts the
 Unity editor with -executeMethod ClipLab.RecordCli for those shots (the editor must be closed: it
@@ -592,12 +599,206 @@ def record(need, editor, timeout):
             print(f"warning: {t}: steps timed out: {log['timeouts']} (watch the take before it goes out)")
 
 
+_retired = set()
+
+
+def retire_takes(spec):
+    """Move every take the cut list names aside (raw/<shot> to raw/<shot>.old-<time>), once per shot
+    per run, so make records them again with the current build."""
+    stamp = time.strftime("%Y%m%d-%H%M")
+    for seg in spec["segments"]:
+        for leg in [seg] + seg.get("pair", []):
+            m = TAKE.search((leg.get("file") or "").replace("\\", "/"))
+            if not m or m.group(1) in _retired or not os.path.exists(path(f"content-work/shots/{m.group(1)}.json")):
+                continue  # takes no shot file records (the phone, runs by hand) stay
+            _retired.add(m.group(1))
+            folder = path(f"content-work/media/raw/{m.group(1)}")
+            if os.path.isdir(folder):
+                os.rename(folder, f"{folder}.old-{stamp}")
+                print(f"make: {m.group(1)}: old takes moved to {os.path.basename(folder)}.old-{stamp}")
+
+
 def cmd_make(a):
     spec = json.load(open(arg(a.spec)))
+    if getattr(a, "again", False):
+        retire_takes(spec)
     need = missing_takes(spec)
     if need:
         record(need, unity_editor(a.unity), a.timeout)
     cmd_edit(a)
+
+
+# What each ad network takes, checked by pack. Video: shapes, seconds, MB; text: how many and how
+# long. Limits as the networks publish them in December 2026; check a refusal against their pages.
+#   google  App campaign (installs): YouTube videos (Google Ads uploads a file to the linked channel
+#           as unlisted), 2-5 headlines of 30, 1-5 descriptions of 90, images 1.91:1, 1:1, 4:5 under 5 MB
+#   tiktok  In-feed: 9:16 is the one that fills the feed, 5-60 s, 500 MB, ad text 1-100 (no emoji)
+#   meta    Reels and Stories 9:16, Feed 1:1 or 4:5, up to 60 s for Reels; primary text 125, headline 40
+#   youtube Shorts posted by hand: 9:16, up to 180 s; title 100
+NETWORKS = {
+    "google": {"shapes": ["9x16", "16x9", "1x1"], "seconds": (10, 180), "mb": 1024, "videos": 20,
+               "text": {"headlines": (5, 30), "descriptions": (5, 90)}, "images": ["191x100", "1x1", "4x5"]},
+    "tiktok": {"shapes": ["9x16"], "seconds": (5, 60), "mb": 500, "videos": 20, "text": {"texts": (5, 100)}},
+    "meta": {"shapes": ["9x16", "1x1", "4x5"], "seconds": (1, 60), "mb": 4096, "videos": 10,
+             "text": {"primary": (5, 125), "headlines": (5, 40)}, "images": ["1x1", "4x5"]},
+    "youtube": {"shapes": ["9x16"], "seconds": (1, 180), "mb": 4096, "videos": 50, "text": {"titles": (50, 100)}},
+}
+SHAPES = dict(ASPECTS, **{"4x5": (1080, 1350), "191x100": (1200, 628)})
+
+
+def shape_of(w, h):
+    """The SHAPES key a frame size matches within 1%, else None."""
+    return next((k for k, (sw, sh) in SHAPES.items() if abs(w / h - sw / sh) <= 0.01 * sw / sh), None)
+
+
+def fit(src, shape, out):
+    """A video in another shape without cropping it: whole, over a blurred, darker fill of itself."""
+    w, h = SHAPES[shape]
+    ffmpeg(["-i", src, "-filter_complex",
+            f"[0:v]split[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+            f"boxblur=24:2,eq=brightness=-0.2[bg];[b]scale={w}:{h}:force_original_aspect_ratio=decrease[fg];"
+            f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[v]", "-map", "[v]", "-map", "0:a?"] + h264() + AUDIO + [out])
+
+
+def store_link(app, source, campaign):
+    """The Play link with an install referrer, so Play Console ▸ acquisition shows the source."""
+    medium = "organic" if source == "youtube" else "paid"
+    return (f"https://play.google.com/store/apps/details?id={app}"
+            f"&referrer=utm_source%3D{source}%26utm_medium%3D{medium}%26utm_campaign%3D{campaign}")
+
+
+def place(src, dst):
+    """A file in the pack: a hard link where the disk allows (videos are big), else a copy."""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.exists(dst):
+        os.remove(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        import shutil
+        shutil.copyfile(src, dst)
+
+
+def video_problems(info, rules, mb):
+    lo, hi = rules["seconds"]
+    problems = []
+    if not lo <= info["duration"] <= hi:
+        problems.append(f"{info['duration']:.1f} s, not {lo}-{hi}")
+    if mb > rules["mb"]:
+        problems.append(f"{mb:.0f} MB, over {rules['mb']}")
+    if not info["audio"]:
+        problems.append("no sound")
+    return problems
+
+
+def cmd_pack(a):
+    """One folder per ad network with the videos and images it takes and the text that fits, each
+    checked against NETWORKS, plus CHECKLIST.md: what goes into which field. Makes a cut list's
+    video first when it isn't on disk (make: records missing takes in the Unity editor)."""
+    spec = json.load(open(arg(a.spec)))
+    name = spec["name"]
+    out = path(spec.get("out", f"content-work/media/ads/{name}"))
+    networks = spec.get("networks", list(NETWORKS))
+    videos, warnings = [], []
+    for v in spec["videos"]:
+        cut = json.load(open(path(v["cut"])))
+        src = path(cut["out"])
+        if a.again or not os.path.exists(src):
+            print(f"pack: making {v['cut']}")
+            if a.again:
+                retire_takes(cut)
+            cmd_make(argparse.Namespace(spec=path(v["cut"]), unity=a.unity, timeout=a.timeout, again=False))
+        base = os.path.splitext(os.path.basename(src))[0]
+        info = probe(src)
+        shape = shape_of(info["width"], info["height"]) or die(f"{src}: {info['width']}x{info['height']} is no ad shape")
+        versions = {shape: src}
+        for other in v.get("also", []):
+            if other == shape:
+                continue
+            dst = os.path.join(out, "versions", f"{base}-{other}.mp4")
+            if a.force or not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                print(f"pack: {base} as {other}")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                fit(src, other, dst)
+            versions[other] = dst
+        for s, file in versions.items():
+            videos.append({"name": f"{base}-{s}", "shape": s, "file": file, "info": probe(file),
+                           "mb": os.path.getsize(file) / 1e6, "title": v.get("title", base)})
+    images = []
+    for folder in spec.get("images", []):
+        for f in sorted(os.listdir(path(folder))):
+            if f.lower().endswith((".png", ".jpg")):
+                full = os.path.join(path(folder), f)
+                with Image.open(full) as im:
+                    images.append({"file": full, "shape": shape_of(*im.size),
+                                   "mb": os.path.getsize(full) / 1e6})
+    manifest = {"name": name, "networks": {}}
+    lines = [f"# Ad pack: {name}", "",
+             f"Made by `media.py pack {os.path.relpath(arg(a.spec), ROOT)}`. Every file here passed the checks",
+             "for its network (shape, length, size, sound); what didn't is listed under Left out.", ""]
+    for net in networks:
+        rules = NETWORKS[net]
+        folder = os.path.join(out, net)
+        if os.path.isdir(folder):
+            import shutil
+            shutil.rmtree(folder)
+        took, left = [], []
+        for v in videos:
+            if v["shape"] not in rules["shapes"]:
+                continue
+            problems = video_problems(v["info"], rules, v["mb"])
+            if problems:
+                left.append(f"{v['name']}: {', '.join(problems)}")
+            elif len(took) >= rules["videos"]:
+                left.append(f"{v['name']}: over {rules['videos']} videos")
+            else:
+                place(v["file"], os.path.join(folder, "videos", v["name"] + ".mp4"))
+                took.append(v)
+        for s in rules["shapes"]:
+            if not any(v["shape"] == s for v in took):
+                warnings.append(f"{net}: no {s} video")
+        imgs = [i for i in images if i["shape"] in rules.get("images", []) and i["mb"] <= 5]
+        for i in imgs:
+            place(i["file"], os.path.join(folder, "images", os.path.basename(i["file"])))
+        text = {}
+        for field, (most, longest) in rules["text"].items():
+            given = spec.get("text", {}).get(net, {}).get(field) or spec.get("text", {}).get(field, [])
+            fits = [t for t in given if len(t) <= longest]
+            left += [f"{field} '{t}': {len(t)} characters, over {longest}" for t in given if len(t) > longest]
+            if net == "tiktok":
+                fits = [t for t in fits if t.isascii()]
+            text[field] = fits[:most]
+            if not fits:
+                warnings.append(f"{net}: no {field} that fits {longest} characters")
+        link = None if net == "google" else store_link(spec["app"], net, name)
+        manifest["networks"][net] = {"videos": [v["name"] for v in took], "images": [os.path.basename(i["file"]) for i in imgs],
+                                     "text": text, "link": link, "left_out": left}
+        lines += [f"## {net}", "", spec.get("where", {}).get(net, ""), "",
+                  f"- Videos ({len(took)}), in `{net}/videos/`: " + ", ".join(f"`{v['name']}` ({v['info']['duration']:.0f} s)" for v in took)]
+        if imgs:
+            lines.append(f"- Images ({len(imgs)}), in `{net}/images/`")
+        if link:
+            lines.append(f"- Link: `{link}`")
+        for field, items in text.items():
+            lines += [f"- {field.capitalize()}:"] + [f"  - {t}" for t in items]
+        if left:
+            lines += ["- Left out:"] + [f"  - {x}" for x in left]
+        lines.append("")
+        with open(os.path.join(out, net, "text.txt") if took or imgs else os.devnull, "w", encoding="utf-8") as f:
+            for field, items in text.items():
+                f.write(f"[{field}]\n" + "".join(t + "\n" for t in items) + "\n")
+            if link:
+                f.write(f"[link]\n{link}\n")
+    os.makedirs(out, exist_ok=True)
+    if warnings:
+        lines += ["## Gaps", ""] + [f"- {w}" for w in warnings] + [""]
+    with open(os.path.join(out, "CHECKLIST.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+    for w in warnings:
+        print(f"pack: {w}")
+    print(f"pack: {os.path.relpath(out, ROOT)}/CHECKLIST.md")
 
 
 def moment(seg, video, duration):
@@ -658,7 +859,15 @@ def main():
     c.add_argument("spec")
     c.add_argument("--unity", help="the Unity editor executable (else UNITY_EDITOR, else the Hub's default for the project's version)")
     c.add_argument("--timeout", type=int, default=3600, help="seconds for the recording and for the conversion")
+    c.add_argument("--again", action="store_true", help="record every take the cut list names again (old ones kept as raw/<shot>.old-<time>)")
     c.set_defaults(run=cmd_make)
+    c = sub.add_parser("pack", help="a folder per ad network: the videos, images and text it takes, checked")
+    c.add_argument("spec")
+    c.add_argument("--unity", help="as make, for cut lists whose video isn't on disk")
+    c.add_argument("--timeout", type=int, default=3600)
+    c.add_argument("--force", action="store_true", help="render the other shapes again")
+    c.add_argument("--again", action="store_true", help="record every take again and remake every video (a new build)")
+    c.set_defaults(run=cmd_pack)
     a = p.parse_args()
     a.run(a)
 
