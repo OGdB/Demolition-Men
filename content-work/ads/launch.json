@@ -1,0 +1,63 @@
+{
+  "name": "launch",
+  "app": "com.ogeegames.demolitionmen",
+  "videos": [
+    {"cut": "content-work/edits/ad-concept-1-one-hit.json", "also": ["16x9", "1x1", "4x5"]},
+    {"cut": "content-work/edits/ad-concept-2-where-would-you-hit-it.json", "also": ["16x9", "1x1", "4x5"]},
+    {"cut": "content-work/edits/ad-concept-4-it-escalated.json", "also": ["16x9", "1x1", "4x5"]},
+    {"cut": "content-work/edits/ad-concept-5-meet-the-crew.json", "also": ["16x9", "1x1", "4x5"]},
+    {"cut": "content-work/edits/trailer.json"}
+  ],
+  "images": ["store-ready/ad-images"],
+  "text": {
+    "headlines": [
+      "One hit. Whole building.",
+      "Find the weak point.",
+      "Two phones. One wrecking crew.",
+      "Wreck streets with a friend",
+      "Dynamite, gas tanks, rubble"
+    ],
+    "descriptions": [
+      "Find the weak point and bring the whole building down with one well-placed hit.",
+      "Co-op demolition: wreck a street with a friend, on one screen or online.",
+      "Dynamite, gas tanks and a wrecking ball. Three cities to level, a fresh street daily.",
+      "Beat par for rainbow stars, then upgrade your crew's power, boots and dynamite.",
+      "Join a friend online with a six-letter room code. No account needed."
+    ],
+    "tiktok": {
+      "texts": [
+        "One hit. The whole building comes down.",
+        "Where would you hit it? Find the weak point and wreck the street.",
+        "Co-op demolition on two phones. Bring a friend.",
+        "Day 1: a punch. Day 7: the tower.",
+        "Free on Google Play: find the weak point, bring it all down."
+      ]
+    },
+    "meta": {
+      "primary": [
+        "Find the weak point. One hit brings the whole building down.",
+        "Wreck a whole street with a friend, on one screen or two phones.",
+        "Dynamite, gas tanks and a wrecking ball. A fresh street to level every day."
+      ],
+      "headlines": [
+        "One hit. Whole building.",
+        "Co-op demolition",
+        "Find the weak point"
+      ]
+    },
+    "youtube": {
+      "titles": [
+        "One hit. Whole building. #shorts #pixelart #indiegame",
+        "Where would you hit it? #shorts #indiegame",
+        "It escalated. #shorts #gamedev",
+        "Meet the wrecking crew #shorts #indiegame"
+      ]
+    }
+  },
+  "where": {
+    "google": "Google Ads ▸ Campaigns ▸ new ▸ App promotion ▸ App installs ▸ Android ▸ Demolition Men. Ad group assets: upload the videos (Google Ads puts them on the linked YouTube channel as unlisted), the images, then paste the headlines and descriptions. You press Publish.",
+    "tiktok": "TikTok Ads Manager ▸ Campaign ▸ App promotion ▸ App installs (needs the app added under Assets ▸ Events ▸ App). Upload the videos, one ad text each, the link as the destination. You press Submit.",
+    "meta": "Meta Ads Manager ▸ Create ▸ App promotion ▸ Google Play app (registered at developers.facebook.com). Placements Reels and Stories take 9x16, Feed 1x1 or 4x5. You press Publish.",
+    "youtube": "Organic Shorts on the game's channel (YouTube Studio ▸ Create ▸ Upload videos), one title each, the link in the description. The landscape trailer is the Play preview video: upload it unlisted, check Copyright, paste the URL in Play Console ▸ Main store listing."
+  }
+}
