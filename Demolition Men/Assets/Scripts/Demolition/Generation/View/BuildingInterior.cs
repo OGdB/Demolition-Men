@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,8 +9,8 @@ namespace Demolition.Generation
     /// frame against the sky; one wallpaper per storey, and the props the archetype furnishes
     /// its rooms and its roof with (<see cref="BuildingSpec.Props"/>).
     /// Cosmetic only: each piece goes with a block cell and goes when that cell leaves the
-    /// structure (<see cref="DestructibleBuilding.CellsRemoved"/>): in dust when the block broke,
-    /// dropping and fading with the collapse when it came loose.
+    /// structure (<see cref="DestructibleBuilding.CellsRemoved"/>): smashed when the block broke,
+    /// falling and breaking where it lands when it came loose (<see cref="BackgroundPiece"/>).
     /// </summary>
     public sealed class BuildingInterior : MonoBehaviour
     {
@@ -20,9 +19,7 @@ namespace Demolition.Generation
         private const float Forward = -0.01f;
         /// <summary>A prop sits a hair before the wall pieces (same sorting order).</summary>
         private const float PropForward = -0.004f;
-        private const int MaxDustPerRemoval = 8;
-        private const float DropSeconds = 0.6f;
-        private static readonly Color Dust = new Color(0.45f, 0.42f, 0.4f);
+        private const string WallName = "Wall";
 
         private readonly Dictionary<Vector2Int, List<GameObject>> _byHost = new Dictionary<Vector2Int, List<GameObject>>();
         private DestructibleBuilding _building;
@@ -40,7 +37,7 @@ namespace Demolition.Generation
             root.SetParent(building.transform, false);
             foreach (InteriorCell cell in cells)
             {
-                var go = new GameObject("Wall");
+                var go = new GameObject(WallName);
                 go.transform.SetParent(root, false);
                 go.transform.localPosition = new Vector3(cell.Cell.x + 0.5f, cell.Cell.y + 0.5f, Forward);
                 var sr = go.AddComponent<SpriteRenderer>();
@@ -75,7 +72,6 @@ namespace Demolition.Generation
 
         private void OnCellsRemoved(List<Vector2Int> cells)
         {
-            int dust = 0;
             foreach (Vector2Int cell in cells)
             {
                 if (!_byHost.TryGetValue(cell, out List<GameObject> hung))
@@ -87,37 +83,13 @@ namespace Demolition.Generation
                 {
                     if (go == null)
                         continue;
+                    BlockMaterial material = go.name == WallName ? BlockMaterial.Brick : BlockMaterial.Wood;
                     if (fell)
-                    {
-                        StartCoroutine(Drop(go));
-                        continue;
-                    }
-                    if (dust++ < MaxDustPerRemoval)
-                        Particles.Burst(go.transform.position, Dust, 4, 2f, 0.12f, 0.5f);
-                    Destroy(go);
+                        BackgroundPiece.Drop(go, material);
+                    else
+                        BackgroundPiece.Smash(go, material);
                 }
             }
-        }
-
-        // Down with the collapse, faster and fainter, then gone.
-        private IEnumerator Drop(GameObject go)
-        {
-            Transform t = go.transform;
-            SpriteRenderer[] renderers = go.GetComponentsInChildren<SpriteRenderer>();
-            Vector3 start = t.localPosition;
-            for (float age = 0f; age < DropSeconds && go != null; age += Time.deltaTime)
-            {
-                t.localPosition = start + Vector3.down * (0.5f * 9.81f * age * age);
-                foreach (SpriteRenderer sr in renderers)
-                {
-                    Color c = sr.color;
-                    c.a = 1f - age / DropSeconds;
-                    sr.color = c;
-                }
-                yield return null;
-            }
-            if (go != null)
-                Destroy(go);
         }
     }
 }

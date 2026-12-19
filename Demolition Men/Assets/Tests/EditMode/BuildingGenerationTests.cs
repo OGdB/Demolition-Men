@@ -333,6 +333,21 @@ namespace Demolition.Tests
             }
         }
 
+        // ---------------- Background pieces ----------------
+
+        [Test]
+        public void SpriteSlices_CoverTheWholePicture_InBlocksOfAboutACell()
+        {
+            Assert.AreEqual(1, SpriteSlices.Cut(25, 25, 25f).Count, "a wall piece is a block already");
+            Assert.AreEqual(1, SpriteSlices.Cut(6, 3, 25f).Count, "nor is something tiny cut");
+            List<RectInt> blocks = SpriteSlices.Cut(77, 49, 25f);
+            Assert.AreEqual(6, blocks.Count, "three by two");
+            Assert.AreEqual(77 * 49, blocks.Sum(b => b.width * b.height), "no pixel lost");
+            for (int a = 0; a < blocks.Count; a++)
+                for (int b = a + 1; b < blocks.Count; b++)
+                    Assert.IsFalse(blocks[a].Overlaps(blocks[b]));
+        }
+
         // ---------------- Power cut ----------------
 
         [Test]
