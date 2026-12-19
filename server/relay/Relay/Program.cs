@@ -32,6 +32,16 @@ if (options.ErrorsDatabase.Length > 0)
     }
     catch (Exception e) { app.Logger.LogError(e, "Error reports are off: their database didn't open"); }
 
+// Players' feedback (Feedback.cs): off with no database, and when it doesn't open, as the counters.
+Feedback? feedback = null;
+if (options.FeedbackDatabase.Length > 0)
+    try
+    {
+        feedback = new Feedback(options);
+        app.Lifetime.ApplicationStopped.Register(feedback.Dispose);
+    }
+    catch (Exception e) { app.Logger.LogError(e, "Feedback is off: its database didn't open"); }
+
 // X-Forwarded-For is trusted from loopback (a proxy on the same box) and from the networks
 // configured: a Caddy container's Docker network. Without it every player shares the
 // proxy's address, and the per-IP limits turn into global ones.
@@ -44,7 +54,7 @@ app.UseWebSockets(new WebSocketOptions
     KeepAliveInterval = options.KeepAliveInterval,
     KeepAliveTimeout = options.KeepAliveTimeout,
 });
-app.UseCors(); // only /count and /error ask for it
+app.UseCors(); // only /count, /error and /feedback ask for it
 app.MapGet("/health", () => "ok");
 app.Map("/ws", relay.Handle);
 
@@ -70,6 +80,17 @@ if (errors != null)
     {
         from ??= DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
         return Day(from) ? Results.Ok(errors.Read(from)) : Results.BadRequest();
+    }).AddEndpointFilter(Admin);
+}
+
+if (feedback != null)
+{
+    app.MapPost("/feedback", feedback.Post).RequireCors(GamePosts);
+    // curl -H "Authorization: Bearer ..." /admin/feedback?from=yyyy-MM-dd (default: the last 30 days)
+    app.MapGet("/admin/feedback", (string? from) =>
+    {
+        from ??= DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd");
+        return Day(from) ? Results.Ok(feedback.Read(from)) : Results.BadRequest();
     }).AddEndpointFilter(Admin);
 }
 
@@ -136,6 +157,14 @@ public sealed class RelayOptions
     public int ErrorRows { get; set; } = 2000;
     /// Days an error is kept after it was last reported.
     public int ErrorDays { get; set; } = 90;
-    /// Reads /admin/counts and /admin/errors as "Authorization: Bearer ..."; under 16 characters: no /admin.
+    /// Players' feedback's SQLite file; empty: no /feedback.
+    public string FeedbackDatabase { get; set; } = "";
+    /// Messages one address may send in an hour.
+    public int FeedbackPerHour { get; set; } = 10;
+    /// Messages the file may hold; past it new ones are dropped.
+    public int FeedbackRows { get; set; } = 20000;
+    /// Days a message is kept.
+    public int FeedbackDays { get; set; } = 365;
+    /// Reads /admin/counts, /admin/errors and /admin/feedback as "Authorization: Bearer ..."; under 16 characters: no /admin.
     public string AdminToken { get; set; } = "";
 }

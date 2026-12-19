@@ -113,6 +113,7 @@ namespace Demolition.Run
             _group.blocksRaycasts = false; // a tap that skips the reveal must not press the button under it
             UiFactory.Image(UiFactory.Stretch(root, "Dim"), "Background", Vector2.zero, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.7f))
                 .rectTransform.anchorMax = Vector2.one;
+            FeedbackView.Corner(UiFactory.SafeArea(root), transform, Feedback.Results); // woken with the rest
             _content = UiFactory.Stretch(root, "Content");
             _content.pivot = new Vector2(0.5f, 0.5f); // scale from the middle
             var centre = new Vector2(0.5f, 0.5f);

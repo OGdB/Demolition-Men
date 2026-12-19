@@ -16,7 +16,8 @@ namespace Demolition.Meta
     /// HIGH), touch controls (mode, size, opacity). The volumes are sliders (drag, or left / right),
     /// every other row a pair of − / + buttons or one toggle, so it works the same with a mouse, a
     /// gamepad and a thumb.
-    /// CREDITS opens <see cref="CreditsView"/>; PRIVACY (EEA/UK phones) reopens the ad consent form.
+    /// CREDITS opens <see cref="CreditsView"/>; FEEDBACK <see cref="FeedbackView"/> (while it is on); PRIVACY (EEA/UK
+    /// phones) reopens the ad consent form.
     /// Back (Esc / B) closes it; changes save immediately.
     /// </summary>
     public sealed class SettingsView : MonoBehaviour
@@ -61,7 +62,7 @@ namespace Demolition.Meta
             bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
             foreach (Gamepad pad in Gamepad.all)
                 back |= pad.buttonEast.wasPressedThisFrame;
-            if (back && !CreditsView.IsOpen)
+            if (back && !CreditsView.IsOpen && !FeedbackView.IsOpen)
                 Close();
         }
 
@@ -104,11 +105,20 @@ namespace Demolition.Meta
             // PRIVACY reopens the ad consent form, shown only where the law asks for it (EEA, UK).
             IAdConsent consent = AdManager.Consent;
             bool privacy = consent != null && consent.PrivacyOptionsRequired;
-            float x = privacy ? 400f : 200f;
-            UiFactory.Button(root, "BACK", centre, new Vector2(-x, y - 40f), new Vector2(360f, 90f), Close);
-            UiFactory.Button(root, "CREDITS", centre, new Vector2(privacy ? 0f : x, y - 40f), new Vector2(360f, 90f), () => CreditsView.Open(transform));
+            var row = new System.Collections.Generic.List<(string label, UnityEngine.Events.UnityAction press)>
+            {
+                ("BACK", Close),
+                ("CREDITS", () => CreditsView.Open(transform)),
+            };
+            if (FeedbackView.Available)
+                row.Add(("FEEDBACK", () => FeedbackView.Open(transform, Feedback.Settings)));
             if (privacy)
-                UiFactory.Button(root, "PRIVACY", centre, new Vector2(x, y - 40f), new Vector2(360f, 90f), () => consent.ShowPrivacyOptions(null));
+                row.Add(("PRIVACY", () => consent.ShowPrivacyOptions(null)));
+            // Up to three 360 wide, 400 apart; four only fit the plate narrower.
+            float step = row.Count > 3 ? 300f : 400f;
+            var size = new Vector2(row.Count > 3 ? 280f : 360f, 90f);
+            for (int i = 0; i < row.Count; i++)
+                UiFactory.Button(root, row[i].label, centre, new Vector2((i - (row.Count - 1) * 0.5f) * step, y - 40f), size, row[i].press);
             _refresh?.Invoke();
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(first.gameObject);
