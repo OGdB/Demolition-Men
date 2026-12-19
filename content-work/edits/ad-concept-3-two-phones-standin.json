@@ -3,7 +3,7 @@
   "size": [1080, 1920],
   "fps": 60,
   "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
-  "musicVolume": 0.6,
+  "musicVolume": 0.3,
   "segments": [
     {
       "pair": [

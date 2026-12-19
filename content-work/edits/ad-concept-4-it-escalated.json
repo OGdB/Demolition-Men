@@ -6,7 +6,7 @@
   ],
   "fps": 60,
   "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
-  "musicVolume": 0.6,
+  "musicVolume": 0.3,
   "segments": [
     {
       "file": "content-work/media/raw/fall-town-01-shack/take1.mp4",

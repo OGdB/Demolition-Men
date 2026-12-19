@@ -7,7 +7,7 @@
   "fps": 60,
   "store": true,
   "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
-  "musicVolume": 0.7,
+  "musicVolume": 0.3,
   "segments": [
     {
       "file": "content-work/media/raw/one-hit/take1.mp4",

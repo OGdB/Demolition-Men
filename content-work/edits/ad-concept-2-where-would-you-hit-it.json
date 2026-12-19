@@ -6,7 +6,7 @@
   ],
   "fps": 60,
   "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
-  "musicVolume": 0.6,
+  "musicVolume": 0.3,
   "segments": [
     {
       "file": "content-work/media/raw/wrecking-ball/take1.mp4",
