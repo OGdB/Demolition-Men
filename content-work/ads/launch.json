@@ -6,19 +6,20 @@
     {"cut": "content-work/edits/ad-concept-2-where-would-you-hit-it.json", "also": ["16x9", "1x1", "4x5"]},
     {"cut": "content-work/edits/ad-concept-4-it-escalated.json", "also": ["16x9", "1x1", "4x5"]},
     {"cut": "content-work/edits/ad-concept-5-meet-the-crew.json", "also": ["16x9", "1x1", "4x5"]},
+    {"cut": "content-work/edits/ad-concept-6-wrong-spot.json", "also": ["16x9", "1x1", "4x5"]},
     {"cut": "content-work/edits/trailer.json"}
   ],
   "images": ["store-ready/ad-images"],
   "text": {
     "headlines": [
       "One hit. Whole building.",
-      "Find the weak point.",
+      "Can you find the weak point?",
       "Two phones. One wrecking crew.",
       "Wreck streets with a friend",
-      "Dynamite, gas tanks, rubble"
+      "Smash it all. Free."
     ],
     "descriptions": [
-      "Find the weak point and bring the whole building down with one well-placed hit.",
+      "Find the weak point and bring the whole building down with one hit. Play free.",
       "Co-op demolition: wreck a street with a friend, on one screen or online.",
       "Dynamite, gas tanks and a wrecking ball. Three cities to level, a fresh street daily.",
       "Beat par for rainbow stars, then upgrade your crew's power, boots and dynamite.",
@@ -50,7 +51,8 @@
         "One hit. Whole building. #shorts #pixelart #indiegame",
         "Where would you hit it? #shorts #indiegame",
         "It escalated. #shorts #gamedev",
-        "Meet the wrecking crew #shorts #indiegame"
+        "Meet the wrecking crew #shorts #indiegame",
+        "Wrong spot. Right spot. #shorts #indiegame"
       ]
     }
   },

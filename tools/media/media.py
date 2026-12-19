@@ -14,7 +14,8 @@ pack turns a campaign file (content-work/ads/*.json) into content-work/media/ads
 ad network (google, tiktok, meta, youtube) with the videos, images and text that network takes, each
 checked against NETWORKS (shape, length, size, sound, text length), the Play link tagged per network,
 and CHECKLIST.md saying what goes where. A video with "also": ["16x9", "1x1"] gets those shapes too,
-whole over a blurred fill of itself. Videos not on disk are made first (make).
+whole over a blurred fill of itself. Videos not on disk, or older than their cut list, are made
+first (make).
 
 make is edit after recording every take the cut list names that isn't on disk yet: it starts the
 Unity editor with -executeMethod ClipLab.RecordCli for those shots (the editor must be closed: it
@@ -37,7 +38,10 @@ and any of them may carry "text", or "texts": [{"text": t, "from": s, "to": e}] 
 (seconds into the segment; "to" defaults to its end), and "marks": [{"label": "A", "x": .3, "y": .5,
 "from": s, "to": e, "color": "red"}] (lettered rings at shares of the frame, gold unless coloured);
 a stretch of a take may start with "freeze": s (its first frame held that long, silent); a stretch of a take may carry "zoom" (above 1: closer) with "x" and
-"y" (the crop's centre, shares of the width and height). Store screenshots (store) take "out", "ads" (the ads
+"y" (the crop's centre, shares of the width and height). "logo": png puts the game's name small at
+the top of every stretch of a take, from the first frame (not on cards). An ad (a cut list ending
+on a card with a badge) is checked against what the research says an install ad needs
+(ad_problems, docs/store-media.md §3.8): edit and pack print what it misses, pack in CHECKLIST.md. Store screenshots (store) take "out", "ads" (the ads
 images too), "apple" (App Store sizes too, in apple-iphone/ and apple-ipad/) and "screenshots":
 [{"image", "name", "caption", "alt"}].
 """
@@ -392,6 +396,10 @@ def cmd_edit(a):
     inputs, filters, pairs = [], [], []
     total = 0.0
     with tempfile.TemporaryDirectory() as tmp:
+        logo = None
+        if spec.get("logo"):
+            logo = os.path.join(tmp, "logo.png")
+            logo_layer(path(spec["logo"]), w, h).save(logo)
         def add(args):
             inputs.extend(args)
             return sum(1 for x in inputs if x == "-i") - 1
@@ -452,9 +460,13 @@ def cmd_edit(a):
                 filters.append(f"[{n}:v]{crop},fps={fps}{hold},format=yuv420p[v{i}]")
                 dur += freeze
                 filters.append(audio_of(n, info["audio"], dur, i, freeze))
-                y_share = None
-            cards = seg.get("texts") or ([{"text": seg["text"]}] if seg.get("text") else [])
+                y_share = 0.235 if logo and h > w else None  # lower, clear of the logo
+            cards = texts_of(seg)
             src = f"v{i}"
+            if logo and "file" in seg:
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", logo])
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1[l{i}]")
+                src = f"l{i}"
             for k, card in enumerate(cards):
                 layer = os.path.join(tmp, f"text{i}_{k}.png")
                 text_layer(card.get("text", ""), w, h, y_share, **place).save(layer)
@@ -487,6 +499,43 @@ def cmd_edit(a):
         ffmpeg(inputs + ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", "[a]", "-r", str(fps)]
                + h264() + AUDIO + [out])
     print(f"{out}: {total:.1f}s")
+    if spec["segments"][-1].get("badge"):
+        for problem in ad_problems(spec):
+            print(f"edit: ad rule missed: {problem}")
+
+
+def texts_of(seg):
+    return seg.get("texts") or ([{"text": seg["text"]}] if seg.get("text") else [])
+
+
+def seconds_of(seg):
+    """How long a segment runs in the edit (as cmd_edit cuts it)."""
+    if "file" not in seg:
+        return float(seg.get("seconds", 2.5))
+    video = path(seg["file"])
+    start, end = moment(seg, video, probe(video)["duration"])
+    return end - start + float(seg.get("freeze", 0))
+
+
+def ad_problems(spec):
+    """What an install ad's cut list misses of what the research says works (docs/store-media.md
+    §3.8): 15-30 s; 5 or more scenes; 2 cuts in the first 5 s; text from the first second; play,
+    not a still, first; the game's name on screen from the start; the store badge and a call to
+    action last."""
+    segs = spec["segments"]
+    times = [seconds_of(s) for s in segs]
+    cuts = [sum(times[:i]) for i in range(1, len(segs))]
+    first, last = segs[0], segs[-1]
+    checks = [
+        (15 <= sum(times) <= 30, f"{sum(times):.1f} s long, not 15-30 s"),
+        (len(segs) >= 5, f"{len(segs)} scenes, not 5 or more"),
+        (sum(1 for t in cuts if round(t, 2) <= 5.0) >= 2, "fewer than 2 cuts in the first 5 s"),
+        (any(float(c.get("from", 0)) <= 1.0 for c in texts_of(first)), "no text in the first second"),
+        ("file" in first and float(first.get("freeze", 0)) <= 1.0, "opens on a still, not on play"),
+        (bool(spec.get("logo")), "no logo: the game's name isn't on screen until the end"),
+        (bool(last.get("badge")) and bool(texts_of(last)), "doesn't end on the store badge with a call to action"),
+    ]
+    return [problem for ok, problem in checks if not ok]
 
 
 MARK_COLOURS = {"gold": (255, 196, 40), "red": (230, 40, 40), "green": (60, 200, 80)}
@@ -503,6 +552,17 @@ def mark_layer(mark, w, h):
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=INK[:3] + (200,), outline=colour, width=max(4, r // 6))
     font = ImageFont.truetype(FONT, int(r * 1.1))
     d.text((cx, cy), mark["label"], font=font, fill=colour, anchor="mm", stroke_width=max(2, r // 14), stroke_fill=INK[:3] + (255,))
+    return layer
+
+
+def logo_layer(logo_path, w, h):
+    """A full-frame transparent PNG with the logo small at the top: on 9:16 just under the top
+    tenth that the apps' own buttons and the app's name cover, on 16:9 in the top left corner."""
+    layer = Image.new("RGBA", (w, h))
+    logo = Image.open(logo_path).convert("RGBA")
+    lw = int(w * (0.42 if h > w else 0.2))
+    logo = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
+    layer.alpha_composite(logo, ((w - lw) // 2, int(h * 0.105)) if h > w else (int(w * 0.03), int(h * 0.04)))
     return layer
 
 
@@ -701,15 +761,17 @@ def cmd_pack(a):
     name = spec["name"]
     out = path(spec.get("out", f"content-work/media/ads/{name}"))
     networks = spec.get("networks", list(NETWORKS))
-    videos, warnings = [], []
+    videos, warnings, missed = [], [], []
     for v in spec["videos"]:
         cut = json.load(open(path(v["cut"]), encoding="utf-8"))
         src = path(cut["out"])
-        if a.again or not os.path.exists(src):
+        if a.again or not os.path.exists(src) or os.path.getmtime(path(v["cut"])) > os.path.getmtime(src):
             print(f"pack: making {v['cut']}")
             if a.again:
                 retire_takes(cut)
             cmd_make(argparse.Namespace(spec=path(v["cut"]), unity=a.unity, timeout=a.timeout, again=False))
+        if cut["segments"][-1].get("badge"):
+            missed += [f"`{os.path.basename(src)}`: {p}" for p in ad_problems(cut)]
         base = os.path.splitext(os.path.basename(src))[0]
         info = probe(src)
         shape = shape_of(info["width"], info["height"]) or die(f"{src}: {info['width']}x{info['height']} is no ad shape")
@@ -738,6 +800,9 @@ def cmd_pack(a):
     lines = [f"# Ad pack: {name}", "",
              f"Made by `media.py pack {os.path.relpath(arg(a.spec), ROOT)}`. Every file here passed the checks",
              "for its network (shape, length, size, sound); what didn't is listed under Left out.", ""]
+    if missed:
+        lines += ["## Ad rules missed (docs/store-media.md §3.8)", ""] + [f"- {m}" for m in missed] + [""]
+        print("\n".join(f"pack: ad rule missed: {m}" for m in missed))
     for net in networks:
         rules = NETWORKS[net]
         folder = os.path.join(out, net)

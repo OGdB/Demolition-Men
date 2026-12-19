@@ -367,19 +367,41 @@ What stays manual, and why:
 | Creating campaigns (Google Ads, TikTok, Meta) | Each spends money and accepts terms: Oeds presses. The Google Ads API needs an approved developer token, TikTok's and Meta's marketing APIs an app review; not worth it for one launch burst. An agent can fill the forms in Chrome from the pack; Oeds picks the files in the upload dialog and presses Publish. |
 | Picking the winners | A few days of each network's numbers; then cut the losers (`marketing.md` §4). |
 
-**Concept 1, One hit** (the first of five ad concepts, 2026-12-05): `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
-`edits/ad-concept-1-one-hit.json`: the X hit and the collapse at 0.3× with ONE HIT. then WHOLE
-BUILDING., the rowhouse falling, the town tower with FIND THE WEAK POINT, the end card with FREE
-ON GOOGLE PLAY; 15 s, 1080×1920. The other two buildings use the takes already on disk.
+**The ad concepts** (`edits/ad-concept-*.json`, 1080×1920; reworked 2026-12-19 to the rules in §3.8):
+1 *One hit* (17 s): the X hit on `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
+the collapse at 0.3× with ONE HIT. then WHOLE BUILDING., then four more collapses in quick cuts.
+2 *Where would you hit it?* (16 s): lettered rings (`marks`) pop up over the `one-hit` take while it
+plays; A, the wall the player hits first, stays standing (red), C brings the building down (green):
+failure, then success; round 2 (`fall-port-02-office`) stops before the answer with YOUR TURN.
+3 *Two phones* needs takes made by hand: two phones online recorded with `adb shell screenrecord`
+(§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on the phones as `hands.mp4`;
+until they are there `make` stops and names the missing file (`-standin` is a version without them).
+4 *It escalated* (22 s) opens on the tower blast, then climbs from the shack (day 1) to the tower
+(day 7). 5 *Meet the crew* (21 s) strings five actions, each cut to its payoff. 6 *Wrong spot*
+(18 s): the fail hook, HIT THE WALL? STILL STANDING. then HIT THE X. WHOLE BUILDING.; it runs beside
+1, which opens on the payoff, so the campaign shows which opening works. Every take they use is
+one the Clip Lab records.
 
-**Concepts 2 to 5** (`edits/ad-concept-2…5-*.json`) use takes the Clip Lab already records:
-2 (*Where would you hit it?*, 20 s) freezes the first frame of `wrecking-ball` and
-`fall-port-02-office` for 3 s under lettered rings (`marks`; put C on the real weak point after
-looking at a still, the positions in the file are first guesses); 4 (*It escalated quickly*,
-25 s) climbs from the shack to the tower; 5 (*Meet the crew*, 25 s) strings five actions with the
-music low. 3 (*Two phones*) needs takes made by hand: two phones online recorded with
-`adb shell screenrecord` (§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on
-the phones as `hands.mp4`; until they are there `make` stops and names the missing file.
+### 3.8 What makes an install ad work (research, 2026-12-19)
+
+From the ad platforms' own guidance and the 2025 creative reports (the research and its sources:
+<https://claude.ai/artifact/8XGZeJMurXm3fW1szdoxGe>). Most numbers are the platforms' own and
+correlational, so they are direction, not law; the campaign's own numbers decide.
+
+| Rule | Why | Checked |
+|---|---|---|
+| Play, and the best moment, in the first 2-3 s; no still or walk-up first | Google App campaigns: grab interest in 2-3 s; TikTok: say what it is in 3 s | opens on a take, freeze ≤ 1 s |
+| 2 cuts in the first 5 s, 5 or more scenes | Google: successful app ads average 2+ cuts in 5 s; TikTok gaming: 5+ scenes, +171% conversions | yes |
+| Text from the first second; it must work muted | TikTok gaming: text in the first 7 s, +43%; Google: some placements play muted | yes |
+| The game's name on screen from the start (`logo`) | Google ABCD: brand in the first 5 s (ABCD ads +30% short-term sales likelihood) | yes |
+| End on the store badge and a request: PLAY FREE NOW | TikTok: a text call to action, +152% | badge and text |
+| 15-30 s, in several lengths and every shape | Google: 15-30 s, a variety; TikTok: 21-34 s, +280% | 15-30 s |
+| A fail or challenge hook beside the satisfying one | AppsFlyer 2025: casual ads ending on a failure +65% installs per impression on social; failure-then-success 4× in hyper-casual; challenge ads 13% vs 6% day-7 | no |
+| Only the game's real play | CHI PLAY 2024: ads showing another game lose trust and players; regulators act | no |
+| Make many, cut the losers after 3-4 days | AppsFlyer: the top 2% of gaming ads take 53% of spend; Google takes 20 videos | no |
+
+`edit` prints the checked rules an ad misses (an ad: a cut list whose last segment has a `badge`);
+`pack` lists them in `CHECKLIST.md` under *Ad rules missed*.
 
 ## 4. Session plan, 2026-10-23
 
