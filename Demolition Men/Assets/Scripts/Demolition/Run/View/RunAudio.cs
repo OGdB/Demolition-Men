@@ -4,7 +4,7 @@ namespace Demolition.Run
 {
     /// <summary>
     /// The sound of things breaking: a crunch per destroyed block (pitched by material, a
-    /// clang for metal), a rumble per collapse scaled by its size, the same crunches quieter
+    /// clang for metal), a rumble per collapse scaled by its size, the same crunches louder
     /// for the background pieces that come down with it, and a zap when a building's
     /// power fails. Clips are synthesised
     /// once (<see cref="SynthSound"/>); a small pool of 2D sources plays them.
@@ -16,6 +16,8 @@ namespace Demolition.Run
         private const int MaxPerFrame = 3;
         /// <summary>Seconds between the crunches of background pieces: a collapse brings down dozens.</summary>
         private const float BackgroundGap = 0.06f;
+        /// <summary>Against a block's crunch: about as loud to the ear as a punch, so it carries over the rumble.</summary>
+        private const float BackgroundLoudness = 1.5f;
 
         [SerializeField, Range(0f, 1f)] private float volume = 0.6f;
 
@@ -78,7 +80,7 @@ namespace Demolition.Run
             if (Time.time < _nextBackground)
                 return;
             _nextBackground = Time.time + BackgroundGap;
-            Break(material, 0.6f);
+            Break(material, BackgroundLoudness);
         }
 
         private void OnBlockDestroyed(BlockDestroyedInfo info) => Break(info.Material, 1f);
