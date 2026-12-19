@@ -309,7 +309,7 @@ def cmd_gif(a):
 
 
 def cmd_store(a):
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     out_dir = path(spec.get("out", "content-work/media/store"))
     os.makedirs(out_dir, exist_ok=True)
     problems = []
@@ -342,7 +342,7 @@ def cmd_store(a):
                 os.makedirs(os.path.join(out_dir, "apple-" + name), exist_ok=True)
                 store_sheet(src, shot["caption"], aw, ah, fill=True).save(os.path.join(out_dir, "apple-" + name, shot["name"] + ".png"))
     if alt:
-        open(os.path.join(out_dir, "alt.txt"), "w").write("\n".join(alt) + "\n")
+        open(os.path.join(out_dir, "alt.txt"), "w", encoding="utf-8").write("\n".join(alt) + "\n")
 
 
 def store_sheet(src, text, w, h, fill=False):
@@ -379,7 +379,7 @@ def crop_image(im, aspect):
 
 
 def cmd_edit(a):
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     w, h = spec.get("size", [1080, 1920])
     fps = spec.get("fps", 60)
     out = path(spec["out"])
@@ -479,9 +479,11 @@ def cmd_edit(a):
             filters.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration={total:.3f},"
                            f"afade=t=out:st={fade:.3f}:d=1,volume={spec.get('musicVolume', 0.7)}[music]")
             filters.append(f"[game]volume={spec.get('gameVolume', 1.0)}[g]")
-            filters.append("[g][music]amix=inputs=2:duration=first:normalize=0[a]")
+            filters.append("[g][music]amix=inputs=2:duration=first:normalize=0[mix]")
         else:
-            filters.append("[game]anull[a]")
+            filters.append("[game]anull[mix]")
+        # Blasts over music pass full scale; the limiter only touches those peaks (0.89: room for AAC).
+        filters.append("[mix]alimiter=limit=0.89:level=0[a]")
         ffmpeg(inputs + ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", "[a]", "-r", str(fps)]
                + h264() + AUDIO + [out])
     print(f"{out}: {total:.1f}s")
@@ -619,7 +621,7 @@ def retire_takes(spec):
 
 
 def cmd_make(a):
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     if getattr(a, "again", False):
         retire_takes(spec)
     need = missing_takes(spec)
@@ -695,13 +697,13 @@ def cmd_pack(a):
     """One folder per ad network with the videos and images it takes and the text that fits, each
     checked against NETWORKS, plus CHECKLIST.md: what goes into which field. Makes a cut list's
     video first when it isn't on disk (make: records missing takes in the Unity editor)."""
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     name = spec["name"]
     out = path(spec.get("out", f"content-work/media/ads/{name}"))
     networks = spec.get("networks", list(NETWORKS))
     videos, warnings = [], []
     for v in spec["videos"]:
-        cut = json.load(open(path(v["cut"])))
+        cut = json.load(open(path(v["cut"]), encoding="utf-8"))
         src = path(cut["out"])
         if a.again or not os.path.exists(src):
             print(f"pack: making {v['cut']}")
