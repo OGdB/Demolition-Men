@@ -371,8 +371,11 @@ What stays manual, and why:
 1 *One hit* (17 s): the X hit on `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
 the collapse at 0.3× with ONE HIT. then WHOLE BUILDING., then four more collapses in quick cuts.
 2 *Where would you hit it?* (16 s): lettered rings (`marks`) pop up over the `one-hit` take while it
-plays; A, the wall the player hits first, stays standing (red), C brings the building down (green):
-failure, then success; round 2 (`fall-port-02-office`) stops before the answer with YOUR TURN.
+plays, all three on the ground storey: A the left wall (the player hits it first: it stays standing,
+red), B the right wall, C the column (it brings the building down, green): failure, then success;
+round 2 (`fall-port-02-office`) stops before the answer with YOUR TURN (A and B its two columns, C
+its right wall). A quiz only offers spots on the ground storey: in the game the weak point is
+always down there, and a ring higher up looks wrong to anyone who plays (Oeds, 2026-12-20).
 3 *Two phones* needs takes made by hand: two phones online recorded with `adb shell screenrecord`
 (§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on the phones as `hands.mp4`;
 until they are there `make` stops and names the missing file (`-standin` is a version without them).
