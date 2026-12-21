@@ -26,7 +26,7 @@ namespace Demolition.Levels
         /// a street prop to every rule.</summary>
         public const string WayPrefix = PropPrefix + "way.";
         /// <summary>Chance that a building with a way in above the street (<see cref="BuildingSpec.WayIn"/>)
-        /// and a free column in front gets a ladder up to it. A plated building always does.</summary>
+        /// and a free column in front gets a ladder up to it. A plated or a high building always does.</summary>
         public const float LadderChance = 0.35f;
         /// <summary>Chance that a ladder gets a scaffold or a stair of crates in front of it as well,
         /// at a plated building and at any other.</summary>
@@ -95,17 +95,18 @@ namespace Demolition.Levels
             if (Parse(tokens[tokens.Count - 1], out _) != SegmentKind.Finish)
                 tokens.Add("finish");
 
-            // A `plated` token takes nothing from the level around it: no number from the random
-            // stream, no place in the count that decides how big the other buildings get, no
+            // A `plated` or `high` token takes nothing from the level around it: no number from the
+            // random stream, no place in the count that decides how big the other buildings get, no
             // pickup spot. So a level gains one and keeps every other building.
-            int paced = tokens.FindAll(t => Parse(t, out _) != SegmentKind.Plated).Count;
+            bool Apart(SegmentKind k) => k == SegmentKind.Plated || k == SegmentKind.High;
+            int paced = tokens.FindAll(t => !Apart(Parse(t, out _))).Count;
             for (int i = 0, ordinal = 0; i < tokens.Count; i++)
             {
                 SegmentKind kind = Parse(tokens[i], out int count);
                 var segment = new LevelSegment { Kind = kind, X0 = layout.Width };
                 int index = layout.Segments.Count;
                 float progress = paced > 1 ? ordinal / (float)(paced - 1) : 0f;
-                if (kind != SegmentKind.Plated)
+                if (!Apart(kind))
                     ordinal++;
 
                 switch (kind)
@@ -200,6 +201,19 @@ namespace Demolition.Levels
                         PlaceBuilding(layout, new Pcg32(unchecked(seed * 31 + i * 8191 + 0x91A7)), plated, height, index, new List<Spot>());
                         Flat(layout, 3, height);
                         break;
+                    case SegmentKind.High:
+                    {
+                        // One of the theme's buildings whose weak point is up high, on its own stretch
+                        // of street, with a ladder up to its roof.
+                        List<BuildingArchetype> high = archetypes.FindAll(a => a.High);
+                        if (high.Count == 0)
+                            break; // none in this theme
+                        var own = new Pcg32(unchecked(seed * 31 + i * 8191 + 0x4167));
+                        Flat(layout, 3, height);
+                        PlaceBuilding(layout, own, high[own.Range(0, high.Count - 1)], height, index, new List<Spot>());
+                        Flat(layout, 3, height);
+                        break;
+                    }
                     case SegmentKind.Finish:
                         Flat(layout, 6, height);
                         layout.FinishX = layout.Width;
@@ -307,12 +321,12 @@ namespace Demolition.Levels
         // ---------------- Buildings ----------------
 
         // Smallest archetypes early, the whole range by the end; towers only when asked. Never a
-        // plated one: those stand where the pacing says `plated`.
+        // plated or a high one: those stand where the pacing says `plated` or `high`.
         private static BuildingArchetype Pick(List<BuildingArchetype> archetypes, Pcg32 rng, float progress, bool tower)
         {
             var pool = new List<BuildingArchetype>();
             foreach (BuildingArchetype a in archetypes)
-                if (a.IsTower == tower && !a.Plated)
+                if (a.IsTower == tower && !a.Plated && !a.High)
                     pool.Add(a);
             if (pool.Count == 0)
             {
@@ -329,7 +343,7 @@ namespace Demolition.Levels
         {
             int seed = (int)rng.Next();
             BuildingSpec spec = BuildingGrammar.GenerateValid(archetype, seed, out _);
-            if (spec.Plated) // the way in is up: street in front for the ladder and a scaffold, whatever stands next door
+            if (spec.Plated || spec.High) // the way in is up: street in front for the ladder and a scaffold, whatever stands next door
                 Flat(layout, 2 + ScaffoldWidth(spec.WayIn()), height);
             Place(layout, spec, height, segment, spots);
         }
@@ -388,7 +402,7 @@ namespace Demolition.Levels
                 int free = 0; // flat, unbuilt street in front of the wall, clear of the start
                 while (b.X - 1 - free > layout.SpawnX + 6 && !solid[b.X - 1 - free] && layout.GroundAt(b.X - 1 - free) == b.GroundY)
                     free++;
-                if (sill < 0 || free < 1 || !(b.Spec.Plated || ways.Chance(LadderChance)) || !b.Spec.AddStreetLadder())
+                if (sill < 0 || free < 1 || !(b.Spec.Plated || b.Spec.High || ways.Chance(LadderChance)) || !b.Spec.AddStreetLadder())
                     continue;
                 if (!ways.Chance(b.Spec.Plated ? PlatedWayChance : WayChance))
                     continue;

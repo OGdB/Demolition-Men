@@ -333,6 +333,46 @@ namespace Demolition.Tests
             }
         }
 
+        // ---------------- Weak point up high ----------------
+
+        [Test]
+        public void EveryTheme_HasAHighArchetype()
+        {
+            foreach (string theme in Archetypes().Select(p => Path.GetDirectoryName(Path.GetDirectoryName(p))).Distinct())
+                Assert.IsTrue(Archetypes().Any(p => p.StartsWith(theme) && Load(p).High), theme);
+        }
+
+        [Test]
+        public void HighBuilding_ShrugsOffStreetHits_AndFallsFromAboveTheLadder([ValueSource(nameof(Archetypes))] string path)
+        {
+            BuildingArchetype archetype = Load(path);
+            if (!archetype.High)
+            {
+                Assert.IsFalse(BuildingGrammar.GenerateValid(archetype, 1, out _).High);
+                return;
+            }
+            Assert.AreEqual(BuildingGrammar.StemShape, archetype.shape, "the only shape so far");
+            for (int seed = 0; seed < 100; seed++)
+            {
+                BuildingSpec spec = BuildingGrammar.GenerateValid(archetype, seed, out BuildingReport report);
+                Assert.IsTrue(spec.High && report.MeetsTargets, $"{spec.Name}: {report}");
+                Assert.AreEqual(0, report.StreetWeakPoints, $"{spec.Name}: a hit in the street brings it down");
+
+                SpecBlock weak = BuildingValidator.WeakPoint(spec, out float cascade);
+                Assert.IsNotNull(weak, spec.Name);
+                Assert.IsFalse(BuildingValidator.AtStreet(weak), $"{spec.Name}: weak point at {weak.Rect.position}");
+                Assert.GreaterOrEqual(cascade, archetype.weakPointCascade, spec.Name);
+
+                // The ladder up the street wall lands on the plinth's roof, at the foot of the stalk.
+                int roof = spec.WayIn();
+                Assert.That(roof, Is.InRange(5, BuildingSpec.HighestWayIn), $"{spec.Name}: nothing to climb to");
+                Assert.IsNull(spec.At(new Vector2Int(0, roof)), $"{spec.Name}: the ladder's top is open roof");
+                Assert.IsTrue(spec.Blocks.Any(b => b.Rect.yMin == roof && b.Rect.xMin > 0 && b.Rect.xMax < spec.Width
+                    && b.Material != BlockMaterial.Support), $"{spec.Name}: no stalk on the roof the ladder reaches");
+                Assert.IsTrue(spec.AddStreetLadder() && spec.Ladders.Last().Top == roof, spec.Name);
+            }
+        }
+
         // ---------------- Power cut ----------------
 
         [Test]

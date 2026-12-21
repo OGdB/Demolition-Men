@@ -9,6 +9,9 @@ partner, the device's key on `/start`, charges, the crane's and radio's spots, h
 between samples, the ground, the slam's column, and a ghost without what each hit did. The 24 bot
 logs of that day pass on the server's runtime and every cheat on them is turned down. The live
 server still ran version 1 then: deploy it with the build that carries version 4.
+**2026-12-21:** rules version 5: buildings with their weak point up high (`roadmap.md` D29) change
+the layout of every level from Town 3 on, so a log from an older build no longer matches the
+server's level. Deploy the server with the build that carries version 5.
 - **Models** (`Ranked/Model/`, EditMode tests): the run log (`RunLog`), its seal (`Seal`), the
   numbers it's checked with (`RankedRules`), the referee (`RunVerifier`), the day's pick
   (`RankedDay.Pick`), names (`PlayerName`), the server's messages (`RankedApi`).

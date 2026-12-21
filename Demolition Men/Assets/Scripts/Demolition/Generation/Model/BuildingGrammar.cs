@@ -19,6 +19,9 @@ namespace Demolition.Generation
         public const int MinStorey = 4;
         public const int MaxAttempts = 24;
 
+        /// <summary>The <see cref="BuildingArchetype.shape"/> of a building on a stalk (<see cref="Stem"/>).</summary>
+        public const string StemShape = "stem";
+
         /// <summary>Generate, then validate; retry with derived seeds until the building
         /// stands and hits the archetype's weak-point target. Same seed, same result.</summary>
         public static BuildingSpec GenerateValid(BuildingArchetype archetype, int seed, out BuildingReport report)
@@ -47,6 +50,8 @@ namespace Demolition.Generation
 
         public static BuildingSpec Generate(BuildingArchetype a, int seed)
         {
+            if (a.High)
+                return a.shape == StemShape ? Stem(a, seed) : throw new System.ArgumentException($"{a.id}: no shape called \"{a.shape}\"");
             var rng = new Pcg32(seed);
             var spec = new BuildingSpec(a.id, seed);
 
@@ -121,6 +126,73 @@ namespace Demolition.Generation
                 int look = Look(seed, x, roofY) % 3;
                 if (look != 0)
                     height = 1;
+                for (int i = 0; i < height; i++)
+                    spec.TryPlace(TileKind.Chimney, x, roofY + 1 + i, look);
+            }
+            Furnishing.Furnish(spec, a.furnish);
+            return spec;
+        }
+
+        /// <summary>
+        /// A building on a stalk: a one-storey plinth with solid walls and supports close together,
+        /// one column of wall on the middle of its roof, a storey high, and the archetype's storeys on
+        /// top of it, as wide as the plinth and touching nothing else. Knock anything out of the
+        /// plinth and the rest of it holds (no window leaves a wall hanging, no column stands alone);
+        /// take the stalk, or the slab under it, and everything above comes down. Nothing above the
+        /// plinth stands straight on one of its columns, so a hit at the street moves no load up
+        /// there either.
+        /// </summary>
+        private static BuildingSpec Stem(BuildingArchetype a, int seed)
+        {
+            var rng = new Pcg32(seed);
+            var spec = new BuildingSpec(a.id, seed) { High = true };
+
+            int width = Mathf.Max(7, a.width.Pick(rng));
+            int floors = Mathf.Max(1, a.floors.Pick(rng));
+            int storey = Mathf.Max(MinStorey, a.floorHeight.Pick(rng));
+            int spacing = Mathf.Max(2, a.columnSpacing.Pick(rng));
+            TileKind wall = BuildingArchetype.ParseTile(a.wall, TileKind.Brick);
+            TileKind floor = BuildingArchetype.ParseTile(a.floor, TileKind.Plank);
+            TileKind roof = BuildingArchetype.ParseTile(a.roof, TileKind.Beam);
+            int left = 0, right = width - 1;
+            List<int> supports = SupportXs(spacing, left, right);
+
+            // The plinth; its walls rise through its roof, as they do through every slab. A door at
+            // each end: walls that shrug off hits mustn't hold up whoever only wants to get past.
+            Wall(spec, rng, wall, left, 0, storey + 1, a.door, 0f, a.tallBrickChance);
+            Wall(spec, rng, wall, right, 0, storey + 1, a.door, 0f, a.tallBrickChance);
+            foreach (int x in supports)
+                for (int y = 0; y < storey; y++)
+                    spec.TryPlace(TileKind.Support, x, y);
+            Slab(spec, floor, storey, left, right, left, right, int.MinValue);
+
+            // The stalk, beside the plinth's supports rather than over one.
+            int stalk = width / 2 + rng.Range(-1, 1);
+            if (supports.Contains(stalk))
+                stalk++;
+            for (int y = storey + 1; y < 2 * storey; y++)
+                spec.TryPlace(wall, stalk, y, (int)(rng.Next() & 0xFF));
+
+            // The top. Supports carry its slabs, so its walls may have windows.
+            int top = 2 * storey;
+            for (int s = 0; s < floors; s++)
+            {
+                int y0 = top + s * storey;
+                Slab(spec, floor, y0, left, right, left, right, int.MinValue);
+                Wall(spec, rng, wall, left, y0, storey, false, a.windowChance, a.tallBrickChance);
+                Wall(spec, rng, wall, right, y0, storey, false, a.windowChance, a.tallBrickChance);
+                foreach (int x in supports)
+                    for (int y = y0 + 1; y < y0 + storey; y++)
+                        spec.TryPlace(TileKind.Support, x, y);
+            }
+
+            int roofY = top + floors * storey;
+            Roof(spec, roof, wall, left, right, roofY);
+            if (rng.Chance(a.chimneyChance))
+            {
+                int x = rng.Range(left + 1, right - 1);
+                int look = Look(seed, x, roofY) % 3;
+                int height = look == 0 ? rng.Range(1, 2) : 1;
                 for (int i = 0; i < height; i++)
                     spec.TryPlace(TileKind.Chimney, x, roofY + 1 + i, look);
             }

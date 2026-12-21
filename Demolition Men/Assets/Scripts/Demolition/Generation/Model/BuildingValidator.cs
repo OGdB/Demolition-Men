@@ -9,9 +9,13 @@ namespace Demolition.Generation
         public int Cells;
         /// <summary>Cells with no path to the ground at spawn (must be 0).</summary>
         public int UnsupportedCells;
-        /// <summary>Ground-level blocks whose loss brings down at least the archetype's cascade share.</summary>
+        /// <summary>Blocks whose loss brings down at least the archetype's cascade share: at ground level,
+        /// or above it for a <see cref="BuildingArchetype.High"/> archetype.</summary>
         public readonly List<SpecBlock> WeakPoints = new List<SpecBlock>();
-        /// <summary>Largest share of the building one ground-level block was seen to bring down.</summary>
+        /// <summary>Ground-level blocks that would be weak points of a <see cref="BuildingArchetype.High"/>
+        /// archetype, which must have none.</summary>
+        public int StreetWeakPoints;
+        /// <summary>Largest share of the building one block of those was seen to bring down.</summary>
         public float MaxCascade;
         public bool MeetsTargets;
         public int Attempts = 1;
@@ -19,7 +23,7 @@ namespace Demolition.Generation
         public bool Supported => UnsupportedCells == 0;
 
         public override string ToString() =>
-            $"cells {Cells}, unsupported {UnsupportedCells}, weak points {WeakPoints.Count}, " +
+            $"cells {Cells}, unsupported {UnsupportedCells}, weak points {WeakPoints.Count}, street weak points {StreetWeakPoints}, " +
             $"max cascade {MaxCascade:P0}, attempts {Attempts}, {(MeetsTargets ? "OK" : "FAIL")}";
     }
 
@@ -28,7 +32,8 @@ namespace Demolition.Generation
     /// heuristic and overload crumble as <see cref="DestructibleBuilding"/>. A weak point
     /// is a ground-level block whose destruction (plus everything that then detaches
     /// or crumbles) takes down a big share of the building — the "hit it there" spot
-    /// that makes demolition feel smart.
+    /// that makes demolition feel smart. A <see cref="BuildingArchetype.High"/> archetype turns that
+    /// round: its weak points are above street level, and a hit at the street brings down less.
     /// </summary>
     public static class BuildingValidator
     {
@@ -47,23 +52,30 @@ namespace Demolition.Generation
             Dictionary<Vector2Int, CellStress> baseline = Stress(structure);
             foreach (SpecBlock block in spec.Blocks)
             {
-                if (block.Rect.yMin > 1 || block.Material == BlockMaterial.Glass)
+                if (block.Material == BlockMaterial.Glass || (!archetype.High && !AtStreet(block)))
                     continue;
                 float lost = Cascade(spec, baseline, block, archetype.weakPointCascade);
                 report.MaxCascade = Mathf.Max(report.MaxCascade, lost);
-                if (lost >= archetype.weakPointCascade)
+                if (lost < archetype.weakPointCascade)
+                    continue;
+                if (archetype.High && AtStreet(block))
+                    report.StreetWeakPoints++;
+                else
                     report.WeakPoints.Add(block);
             }
-            report.MeetsTargets = archetype.weakPoints.Contains(report.WeakPoints.Count);
+            report.MeetsTargets = report.StreetWeakPoints == 0 && archetype.weakPoints.Contains(report.WeakPoints.Count);
             return report;
         }
 
+        /// <summary>In the bottom two rows: what a player in the street hits.</summary>
+        public static bool AtStreet(SpecBlock block) => block.Rect.yMin <= 1;
+
         /// <summary>
         /// The ground-level block whose loss brings down the most of the building, replayed the
-        /// way <see cref="Validate"/> judges weak points (detach, then overload crumble). A Clip
-        /// Lab shot hits it, and a level's first buildings carry their painted X on it
-        /// (<c>LevelLayout.WeakMark</c>). Null when nothing at ground level can be hit (no blocks,
-        /// only glass).
+        /// way <see cref="Validate"/> judges weak points (detach, then overload crumble); above
+        /// ground level for a <see cref="BuildingSpec.High"/> building. A Clip Lab shot hits it,
+        /// and a level's first buildings carry their painted X on it (<c>LevelLayout.WeakMark</c>).
+        /// Null when nothing there can be hit (no blocks, only glass).
         /// </summary>
         public static SpecBlock WeakPoint(BuildingSpec spec, out float cascade)
         {
@@ -72,7 +84,7 @@ namespace Demolition.Generation
             Dictionary<Vector2Int, CellStress> baseline = Stress(spec.ToStructure());
             foreach (SpecBlock block in spec.Blocks)
             {
-                if (block.Rect.yMin > 1 || block.Material == BlockMaterial.Glass)
+                if (AtStreet(block) == spec.High || block.Material == BlockMaterial.Glass)
                     continue;
                 float lost = Cascade(spec, baseline, block);
                 if (best == null || lost > cascade)

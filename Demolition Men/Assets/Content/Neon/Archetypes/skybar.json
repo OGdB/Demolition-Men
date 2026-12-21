@@ -1,0 +1,23 @@
+{
+  "id": "neon.skybar",
+  "shape": "stem",
+  "width": { "min": 9, "max": 13 },
+  "floors": { "min": 2, "max": 3 },
+  "floorHeight": { "min": 4, "max": 5 },
+  "wall": "Concrete",
+  "tallBrickChance": 0.0,
+  "floor": "Plank",
+  "roof": "BrickCap",
+  "columnSpacing": { "min": 3, "max": 4 },
+  "windowChance": 1.0,
+  "door": true,
+  "chimneyChance": 0.3,
+  "weakPoints": { "min": 1, "max": 16 },
+  "weakPointCascade": 0.3,
+  "furnish": {
+    "ground": ["counter", "slot", "poster", "lamp"],
+    "upper": ["bar", "bottles", "sofa", "table", "speaker", "discoball", "neon", "spot"],
+    "clutter": 0.7,
+    "lights": 1.0
+  }
+}

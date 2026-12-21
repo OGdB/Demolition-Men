@@ -9,8 +9,10 @@ namespace Demolition.Ranked
     /// </summary>
     public static class RankedRules
     {
-        /// <summary>4: the device's key on /start, and the stricter replay (charges, headbutts, the crane, the ground).</summary>
-        public const int Version = 4;
+        /// <summary>4: the device's key on /start, and the stricter replay (charges, headbutts, the crane, the ground).
+        /// 5: buildings with their weak point up high in the campaign (the `high` token), so every level from
+        /// Town 3 on is laid out anew.</summary>
+        public const int Version = 5;
 
         // ---------------- Players (Player_1.prefab: PlayerMotor, PlayerCombat; Run.prefab) ----------------
 

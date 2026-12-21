@@ -198,6 +198,11 @@ namespace Demolition.Generation
         /// way in is up.</summary>
         public bool Plated => At(Vector2Int.zero)?.Kind == TileKind.Steel;
 
+        /// <summary>Built to a <see cref="BuildingArchetype.shape"/>: its weak point is up high, not at
+        /// street level (<see cref="BuildingValidator.WeakPoint"/> looks there), and a level puts a
+        /// ladder up its street wall.</summary>
+        public bool High { get; set; }
+
         /// <summary>How high the first way in above the street is, on the side players come from:
         /// the sill of the left wall's first-floor window, or the roof of a building of one storey;
         /// -1 when there is neither within <see cref="HighestWayIn"/> rows.</summary>
