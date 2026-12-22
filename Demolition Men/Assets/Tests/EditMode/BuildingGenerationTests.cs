@@ -18,6 +18,9 @@ namespace Demolition.Tests
 
         private static BuildingArchetype Load(string path) => BuildingArchetype.FromJson(File.ReadAllText(path));
 
+        // Its theme's folder, spelled the same whichever slashes the path came with (Windows mixes them).
+        private static string ThemeOf(string path) => Path.GetDirectoryName(Path.GetDirectoryName(path));
+
         [Test]
         public void Interior_FillsOpenAndSeeThroughCells_HungFromTheCeiling()
         {
@@ -304,8 +307,8 @@ namespace Demolition.Tests
         [Test]
         public void EveryTheme_HasAPlatedArchetype()
         {
-            foreach (string theme in Archetypes().Select(p => Path.GetDirectoryName(Path.GetDirectoryName(p))).Distinct())
-                Assert.IsTrue(Archetypes().Any(p => p.StartsWith(theme) && Load(p).Plated), theme);
+            foreach (string theme in Archetypes().Select(ThemeOf).Distinct())
+                Assert.IsTrue(Archetypes().Any(p => ThemeOf(p) == theme && Load(p).Plated), theme);
         }
 
         [Test]
@@ -338,8 +341,8 @@ namespace Demolition.Tests
         [Test]
         public void EveryTheme_HasAHighArchetype()
         {
-            foreach (string theme in Archetypes().Select(p => Path.GetDirectoryName(Path.GetDirectoryName(p))).Distinct())
-                Assert.IsTrue(Archetypes().Any(p => p.StartsWith(theme) && Load(p).High), theme);
+            foreach (string theme in Archetypes().Select(ThemeOf).Distinct())
+                Assert.IsTrue(Archetypes().Any(p => ThemeOf(p) == theme && Load(p).High), theme);
         }
 
         [Test]

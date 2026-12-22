@@ -100,7 +100,7 @@ namespace Demolition.Levels
             // pickup spot. So a level gains one and keeps every other building.
             bool Apart(SegmentKind k) => k == SegmentKind.Plated || k == SegmentKind.High;
             int paced = tokens.FindAll(t => !Apart(Parse(t, out _))).Count;
-            for (int i = 0, ordinal = 0; i < tokens.Count; i++)
+            for (int i = 0, ordinal = 0, highs = 0; i < tokens.Count; i++)
             {
                 SegmentKind kind = Parse(tokens[i], out int count);
                 var segment = new LevelSegment { Kind = kind, X0 = layout.Width };
@@ -198,13 +198,16 @@ namespace Demolition.Levels
                         if (plated == null)
                             break; // none in this theme
                         Flat(layout, 3, height);
-                        PlaceBuilding(layout, new Pcg32(unchecked(seed * 31 + i * 8191 + 0x91A7)), plated, height, index, new List<Spot>());
+                        // Seeded by its place among the tokens other than `high`, so one inserted
+                        // before it leaves the plated building as it was.
+                        PlaceBuilding(layout, new Pcg32(unchecked(seed * 31 + (i - highs) * 8191 + 0x91A7)), plated, height, index, new List<Spot>());
                         Flat(layout, 3, height);
                         break;
                     case SegmentKind.High:
                     {
                         // One of the theme's buildings whose weak point is up high, on its own stretch
                         // of street, with a ladder up to its roof.
+                        highs++;
                         List<BuildingArchetype> high = archetypes.FindAll(a => a.High);
                         if (high.Count == 0)
                             break; // none in this theme
