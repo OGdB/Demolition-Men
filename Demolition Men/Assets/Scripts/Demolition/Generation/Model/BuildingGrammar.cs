@@ -19,8 +19,8 @@ namespace Demolition.Generation
         public const int MinStorey = 4;
         public const int MaxAttempts = 24;
 
-        /// <summary>The <see cref="BuildingArchetype.shape"/> of a building on a stalk (<see cref="Stem"/>).</summary>
-        public const string StemShape = "stem";
+        /// <summary>The <see cref="BuildingArchetype.shape"/> of a building with an open storey on one pillar (<see cref="Pillar"/>).</summary>
+        public const string PillarShape = "pillar";
 
         /// <summary>Generate, then validate; retry with derived seeds until the building
         /// stands and hits the archetype's weak-point target. Same seed, same result.</summary>
@@ -51,7 +51,7 @@ namespace Demolition.Generation
         public static BuildingSpec Generate(BuildingArchetype a, int seed)
         {
             if (a.High)
-                return a.shape == StemShape ? Stem(a, seed) : throw new System.ArgumentException($"{a.id}: no shape called \"{a.shape}\"");
+                return a.shape == PillarShape ? Pillar(a, seed) : throw new System.ArgumentException($"{a.id}: no shape called \"{a.shape}\"");
             var rng = new Pcg32(seed);
             var spec = new BuildingSpec(a.id, seed);
 
@@ -134,15 +134,15 @@ namespace Demolition.Generation
         }
 
         /// <summary>
-        /// A building on a stalk: a one-storey plinth with solid walls and supports close together,
-        /// one column of wall on the middle of its roof, a storey high, and the archetype's storeys on
-        /// top of it, as wide as the plinth and touching nothing else. Knock anything out of the
-        /// plinth and the rest of it holds (no window leaves a wall hanging, no column stands alone);
-        /// take the stalk, or the slab under it, and everything above comes down. Nothing above the
-        /// plinth stands straight on one of its columns, so a hit at the street moves no load up
-        /// there either.
+        /// A building that looks like any other from the street, with an open storey over its
+        /// ground floor: windows in both walls and no column but one pillar of wall near the middle,
+        /// holding up the archetype's storeys above it. The ground floor has solid walls with a door
+        /// at each end and supports close together: knock anything out of it and the rest holds (no
+        /// window leaves a wall hanging, no column stands alone). Take the pillar, or the slab under
+        /// it, and everything above comes down. Nothing above the ground floor stands straight on one
+        /// of its columns, so a hit at the street moves no load up there either.
         /// </summary>
-        private static BuildingSpec Stem(BuildingArchetype a, int seed)
+        private static BuildingSpec Pillar(BuildingArchetype a, int seed)
         {
             var rng = new Pcg32(seed);
             var spec = new BuildingSpec(a.id, seed) { High = true };
@@ -157,8 +157,8 @@ namespace Demolition.Generation
             int left = 0, right = width - 1;
             List<int> supports = SupportXs(spacing, left, right);
 
-            // The plinth; its walls rise through its roof, as they do through every slab. A door at
-            // each end: walls that shrug off hits mustn't hold up whoever only wants to get past.
+            // The ground floor; its walls rise through its ceiling, as they do through every slab. A
+            // door at each end: walls that shrug off hits mustn't hold up whoever only wants to get past.
             Wall(spec, rng, wall, left, 0, storey + 1, a.door, 0f, a.tallBrickChance);
             Wall(spec, rng, wall, right, 0, storey + 1, a.door, 0f, a.tallBrickChance);
             foreach (int x in supports)
@@ -166,14 +166,17 @@ namespace Demolition.Generation
                     spec.TryPlace(TileKind.Support, x, y);
             Slab(spec, floor, storey, left, right, left, right, int.MinValue);
 
-            // The stalk, beside the plinth's supports rather than over one.
-            int stalk = width / 2 + rng.Range(-1, 1);
-            if (supports.Contains(stalk))
-                stalk++;
+            // The open storey: a window in each wall, which carries nothing, and the pillar, beside
+            // the supports below rather than over one.
+            int pillar = width / 2 + rng.Range(-1, 1);
+            if (supports.Contains(pillar))
+                pillar++;
+            Wall(spec, rng, wall, left, storey, storey, false, 1f, a.tallBrickChance);
+            Wall(spec, rng, wall, right, storey, storey, false, 1f, a.tallBrickChance);
             for (int y = storey + 1; y < 2 * storey; y++)
-                spec.TryPlace(wall, stalk, y, (int)(rng.Next() & 0xFF));
+                spec.TryPlace(wall, pillar, y, (int)(rng.Next() & 0xFF));
 
-            // The top. Supports carry its slabs, so its walls may have windows.
+            // The storeys above. Supports carry their slabs, so their walls may have windows.
             int top = 2 * storey;
             for (int s = 0; s < floors; s++)
             {

@@ -206,7 +206,7 @@ namespace Demolition.Levels
                     case SegmentKind.High:
                     {
                         // One of the theme's buildings whose weak point is up high, on its own stretch
-                        // of street, with a ladder up to its roof.
+                        // of street, with a ladder up to a window of its open storey.
                         highs++;
                         List<BuildingArchetype> high = archetypes.FindAll(a => a.High);
                         if (high.Count == 0)

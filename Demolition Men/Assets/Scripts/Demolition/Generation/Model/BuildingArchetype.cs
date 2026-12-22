@@ -58,9 +58,9 @@ namespace Demolition.Generation
         public string shutter = "";
 
         /// <summary>How the building stands. Empty: storeys stacked on the street, so its weak point is
-        /// at street level. <see cref="BuildingGrammar.StemShape"/>: a plinth that shrugs off hits, a
-        /// stalk on its roof and the storeys on top of the stalk (<see cref="floors"/> of them), so the
-        /// weak point is the stalk, up on the plinth's roof. Needs <see cref="columnSpacing"/>.</summary>
+        /// at street level. <see cref="BuildingGrammar.PillarShape"/>: a ground floor that shrugs off
+        /// hits, an open storey on one pillar over it and <see cref="floors"/> storeys above that, so the
+        /// weak point is the pillar, a storey up. Needs <see cref="columnSpacing"/>.</summary>
         public string shape = "";
 
         /// <summary>Interior support spacing in cells; 0 = no interior supports.</summary>

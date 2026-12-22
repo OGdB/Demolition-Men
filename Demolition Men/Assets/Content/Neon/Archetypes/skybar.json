@@ -1,6 +1,6 @@
 {
   "id": "neon.skybar",
-  "shape": "stem",
+  "shape": "pillar",
   "width": { "min": 9, "max": 13 },
   "floors": { "min": 2, "max": 3 },
   "floorHeight": { "min": 4, "max": 5 },

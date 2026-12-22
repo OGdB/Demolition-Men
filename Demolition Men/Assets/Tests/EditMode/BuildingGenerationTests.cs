@@ -354,7 +354,7 @@ namespace Demolition.Tests
                 Assert.IsFalse(BuildingGrammar.GenerateValid(archetype, 1, out _).High);
                 return;
             }
-            Assert.AreEqual(BuildingGrammar.StemShape, archetype.shape, "the only shape so far");
+            Assert.AreEqual(BuildingGrammar.PillarShape, archetype.shape, "the only shape so far");
             for (int seed = 0; seed < 100; seed++)
             {
                 BuildingSpec spec = BuildingGrammar.GenerateValid(archetype, seed, out BuildingReport report);
@@ -366,13 +366,15 @@ namespace Demolition.Tests
                 Assert.IsFalse(BuildingValidator.AtStreet(weak), $"{spec.Name}: weak point at {weak.Rect.position}");
                 Assert.GreaterOrEqual(cascade, archetype.weakPointCascade, spec.Name);
 
-                // The ladder up the street wall lands on the plinth's roof, at the foot of the stalk.
-                int roof = spec.WayIn();
-                Assert.That(roof, Is.InRange(5, BuildingSpec.HighestWayIn), $"{spec.Name}: nothing to climb to");
-                Assert.IsNull(spec.At(new Vector2Int(0, roof)), $"{spec.Name}: the ladder's top is open roof");
-                Assert.IsTrue(spec.Blocks.Any(b => b.Rect.yMin == roof && b.Rect.xMin > 0 && b.Rect.xMax < spec.Width
-                    && b.Material != BlockMaterial.Support), $"{spec.Name}: no stalk on the roof the ladder reaches");
-                Assert.IsTrue(spec.AddStreetLadder() && spec.Ladders.Last().Top == roof, spec.Name);
+                // The ladder up the street wall leads to a window of the open storey, where one
+                // pillar and no support stands.
+                int sill = spec.WayIn();
+                Assert.That(sill, Is.InRange(5, BuildingSpec.HighestWayIn), $"{spec.Name}: nothing to climb to");
+                Assert.AreEqual(TileKind.Glass, spec.At(new Vector2Int(0, sill))?.Kind, $"{spec.Name}: the ladder's top");
+                Assert.AreEqual(1, spec.Blocks.Count(b => b.Rect.yMin == sill && b.Rect.xMin > 0 && b.Rect.xMax < spec.Width),
+                    $"{spec.Name}: the open storey holds one pillar");
+                Assert.IsFalse(spec.Blocks.Any(b => b.Kind == TileKind.Support && b.Rect.yMin == sill), $"{spec.Name}: a support in the open storey");
+                Assert.IsTrue(spec.AddStreetLadder() && spec.Ladders.Last().Top == sill, spec.Name);
             }
         }
 
