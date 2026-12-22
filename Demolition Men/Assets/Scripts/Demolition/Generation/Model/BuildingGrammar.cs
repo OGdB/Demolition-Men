@@ -19,7 +19,7 @@ namespace Demolition.Generation
         public const int MinStorey = 4;
         public const int MaxAttempts = 24;
 
-        /// <summary>The <see cref="BuildingArchetype.shape"/> of a building with an open storey on one pillar (<see cref="Pillar"/>).</summary>
+        /// <summary>The <see cref="BuildingArchetype.shape"/> of a building with an open storey on two pillars (<see cref="Pillar"/>).</summary>
         public const string PillarShape = "pillar";
 
         /// <summary>Generate, then validate; retry with derived seeds until the building
@@ -135,17 +135,19 @@ namespace Demolition.Generation
 
         /// <summary>
         /// A building that looks like any other from the street, with an open storey over its
-        /// ground floor: windows in both walls and no column but one pillar of wall near the middle,
-        /// holding up the archetype's storeys above it. The ground floor has solid walls with a door
-        /// at each end and supports close together: knock anything out of it and the rest holds (no
-        /// window leaves a wall hanging, no column stands alone). Take the pillar, or the slab under
-        /// it, and everything above comes down. Nothing above the ground floor stands straight on one
-        /// of its columns, so a hit at the street moves no load up there either.
+        /// ground floor: windows in both walls and no column but two pillars of wall, one in each half,
+        /// holding up the archetype's storeys above it, whose columns stand over the pillars. Take one
+        /// pillar and the other holds everything; take both (or the slab under them) and everything
+        /// above comes down. The ground floor has solid walls with a door at each end and supports
+        /// close together: knock anything out of it and the rest holds (no window leaves a wall
+        /// hanging, no column stands alone). Nothing above the ground floor stands straight on one of
+        /// its columns, so a hit at the street moves no load up there either, and nothing up there is
+        /// ever overloaded: it falls only when it loses its last way down.
         /// </summary>
         private static BuildingSpec Pillar(BuildingArchetype a, int seed)
         {
             var rng = new Pcg32(seed);
-            var spec = new BuildingSpec(a.id, seed) { High = true };
+            var spec = new BuildingSpec(a.id, seed);
 
             int width = Mathf.Max(7, a.width.Pick(rng));
             int floors = Mathf.Max(1, a.floors.Pick(rng));
@@ -166,17 +168,18 @@ namespace Demolition.Generation
                     spec.TryPlace(TileKind.Support, x, y);
             Slab(spec, floor, storey, left, right, left, right, int.MinValue);
 
-            // The open storey: a window in each wall, which carries nothing, and the pillar, beside
-            // the supports below rather than over one.
-            int pillar = width / 2 + rng.Range(-1, 1);
-            if (supports.Contains(pillar))
-                pillar++;
+            // The open storey: a window in each wall, which carries nothing, and the pillars.
+            List<int> pillars = Pillars(rng, width, supports);
             Wall(spec, rng, wall, left, storey, storey, false, 1f, a.tallBrickChance);
             Wall(spec, rng, wall, right, storey, storey, false, 1f, a.tallBrickChance);
-            for (int y = storey + 1; y < 2 * storey; y++)
-                spec.TryPlace(wall, pillar, y, (int)(rng.Next() & 0xFF));
+            foreach (int x in pillars)
+                for (int y = storey + 1; y < 2 * storey; y++)
+                    spec.TryPlace(wall, x, y, (int)(rng.Next() & 0xFF));
+            foreach (int x in pillars)
+                spec.Keys.Add(spec.At(new Vector2Int(x, storey + 1)));
 
-            // The storeys above. Supports carry their slabs, so their walls may have windows.
+            // The storeys above, with supports over the pillars: they carry the slabs, so the walls
+            // may have windows, and no slab hangs on one column.
             int top = 2 * storey;
             for (int s = 0; s < floors; s++)
             {
@@ -184,7 +187,7 @@ namespace Demolition.Generation
                 Slab(spec, floor, y0, left, right, left, right, int.MinValue);
                 Wall(spec, rng, wall, left, y0, storey, false, a.windowChance, a.tallBrickChance);
                 Wall(spec, rng, wall, right, y0, storey, false, a.windowChance, a.tallBrickChance);
-                foreach (int x in supports)
+                foreach (int x in pillars)
                     for (int y = y0 + 1; y < y0 + storey; y++)
                         spec.TryPlace(TileKind.Support, x, y);
             }
@@ -201,6 +204,23 @@ namespace Demolition.Generation
             }
             Furnishing.Furnish(spec, a.furnish);
             return spec;
+        }
+
+        // One pillar in each half of the open storey: a column clear of the wall, and beside the
+        // supports below rather than over one (over one, a street hit would move load onto it).
+        private static List<int> Pillars(Pcg32 rng, int width, List<int> supports)
+        {
+            int half = (width - 1) / 2 - 1;
+            var pillars = new List<int>(2);
+            foreach ((int from, int to) in new[] { (2, half), (width - 1 - half, width - 3) })
+            {
+                var free = new List<int>();
+                for (int x = from; x <= to; x++)
+                    if (!supports.Contains(x))
+                        free.Add(x);
+                pillars.Add(free.Count > 0 ? free[rng.Range(0, free.Count - 1)] : from);
+            }
+            return pillars;
         }
 
         // A sprite variant for a block the random stream has no number for: one more draw

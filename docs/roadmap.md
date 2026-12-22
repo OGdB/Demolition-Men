@@ -550,12 +550,13 @@ extra JSON package is needed. ScriptableObjects hold only the asset references J
      standing.
 8. Failures retry with the next seed offset, a bounded number of times.
 9. **Weak point up high (D29).** An archetype with a `shape` is built to it instead of storey on
-   storey, and the validator wants its weak points above the street and none in the bottom two
-   rows. `pillar` looks like any building from the street: a ground floor with solid walls, a door
-   at each end, supports every few columns and a full slab over it; an open storey with a window
-   in each wall and only one pillar holding up the storeys above. What stands on the pillar is
-   carried by nothing straight under it, so it never strains: it falls only when the pillar goes.
-   A player finds it by looking in at the windows (no braced supports in that storey).
+   storey, and the validator wants no weak point in the bottom two rows: it stands on keys up
+   high, which bring it down together. `pillar` looks like any building from the street: a ground
+   floor with solid walls, a door at each end, supports every few columns and a full slab over it;
+   an open storey with a window in each wall and two pillars, one in each half, holding up the
+   storeys above. What stands on them is carried by nothing straight under it, so it never
+   strains: either pillar holds it all, and it falls once both are gone. No single hit brings it
+   down; a player climbs in at the window and takes out both (or throws dynamite in between).
 
 Visually, each block picks its sprite variant from a **4-neighbour mask** within its
 material (edges, corners, caps), so generated walls read as authored. Gameplay materials
@@ -714,7 +715,7 @@ pitch ─▶ Theme director ─▶ [gate] ─▶ Architect ─┐
 | D26 | Render pipeline | **Decided (2026-10-21):** URP with the 2D Renderer, before R1 profiling: 2D lights in the dark themes and bloom/vignette, with an EFFECTS setting for slow phones. Code in `Demolition.Lighting`; editor steps in `rendering.md`. |
 | D27 | Different screens, same rules | **Decided (2026-10-30):** the width of the world shown and the out-of-bounds edge are the same on every device (32 units across, `ScrollEdge`), with the height following the screen, so a wider screen no longer sees further or gets more room behind, on the ranked boards and online alike. Keeps the full screen decided on 2026-10-24 (R2): bars only past 2.4:1. What's left: a narrower screen sees more sky (4:3 about 24 units high, 20:9 about 14). |
 | D28 | The browser build | **Decided (2026-11-21):** no official release in a browser for now: not on itch.io, not on the portals (`hit-plan.md` §4.1 is off). Later the browser gets a smaller game than the app, with fewer upgrades and fewer looks, because no ads run there to pay for it. The code still builds for WebGL; `GameConfig.playUrl` stays empty, so the invite link's SHARE and the rubble card's `play it:` line stay off. Still open: whether the invite link (`hit-plan.md` §4.2) gets the limited build on the VPS, and how the limit is set (a build define or a field in `GameConfig`, read by the shop and `PlayerUpgrades`). |
-| D29 | Where the weak point is | **Decided (2026-12-21):** every building's weak point was at the foot of its street wall (the best hit was on the bottom row in all 101 campaign buildings, usually a support), so after a few levels the game stopped asking where to hit. Buildings with their weak point up high come in from Town 3: an archetype `shape` (the first, `pillar`: from the street a building like the others, whose first floor is an open storey held up by one pillar; `town.offices`, `port.terminal`, `neon.skybar`), placed where a level's pacing says `high`, with a ladder up its street wall to that storey's window. The validator turns down a high building with any weak point in the street (street hits bring down at most about 9%). Town 1 and 2 keep the street hit and its painted X. A first look (2026-12-22) had the top on a bare stalk over a plinth; Oeds found it ridiculous, so the open storey has walls and windows like the rest. Built on a branch to play before deciding whether it goes out at launch or in v1.1. Other shapes (hung floors) and hazards inside a building can follow. |
+| D29 | Where the weak point is | **Decided (2026-12-21):** every building's weak point was at the foot of its street wall (the best hit was on the bottom row in all 101 campaign buildings, usually a support), so after a few levels the game stopped asking where to hit. Buildings with their weak point up high come in from Town 3: an archetype `shape` (the first, `pillar`: from the street a building like the others, whose first floor is an open storey held up by two pillars; `town.offices`, `port.terminal`, `neon.skybar`), placed where a level's pacing says `high`, with a ladder up its street wall to that storey's window. The validator turns down a high building with any weak point in the street (street hits bring down at most about 9%). Town 1 and 2 keep the street hit and its painted X. A first look (2026-12-22) had the top on a bare stalk over a plinth; Oeds found it ridiculous, so the open storey has walls and windows like the rest. A second look had one pillar in that storey; Oeds found it too easy to see and did not want a single point of failure, so there are two, and the building only falls once both are gone (no single block brings it down). Built on a branch to play before deciding whether it goes out at launch or in v1.1. Other shapes (hung floors) and hazards inside a building can follow. |
 
 ---
 

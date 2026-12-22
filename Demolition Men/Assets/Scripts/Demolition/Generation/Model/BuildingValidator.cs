@@ -17,6 +17,9 @@ namespace Demolition.Generation
         public int StreetWeakPoints;
         /// <summary>Largest share of the building one block of those was seen to bring down.</summary>
         public float MaxCascade;
+        /// <summary>Share of a high building brought down by losing all its <see cref="BuildingSpec.Keys"/>,
+        /// which must be at least the archetype's cascade share; 0 for any other.</summary>
+        public float KeysCascade;
         public bool MeetsTargets;
         public int Attempts = 1;
 
@@ -24,7 +27,7 @@ namespace Demolition.Generation
 
         public override string ToString() =>
             $"cells {Cells}, unsupported {UnsupportedCells}, weak points {WeakPoints.Count}, street weak points {StreetWeakPoints}, " +
-            $"max cascade {MaxCascade:P0}, attempts {Attempts}, {(MeetsTargets ? "OK" : "FAIL")}";
+            $"max cascade {MaxCascade:P0}, keys {KeysCascade:P0}, attempts {Attempts}, {(MeetsTargets ? "OK" : "FAIL")}";
     }
 
     /// <summary>
@@ -33,7 +36,8 @@ namespace Demolition.Generation
     /// is a ground-level block whose destruction (plus everything that then detaches
     /// or crumbles) takes down a big share of the building — the "hit it there" spot
     /// that makes demolition feel smart. A <see cref="BuildingArchetype.High"/> archetype turns that
-    /// round: its weak points are above street level, and a hit at the street brings down less.
+    /// round: no block at the street is one, and up high it stands on its <see cref="BuildingSpec.Keys"/>,
+    /// which bring it down together, each with the others gone (its archetype may want no weak point).
     /// </summary>
     public static class BuildingValidator
     {
@@ -63,7 +67,10 @@ namespace Demolition.Generation
                 else
                     report.WeakPoints.Add(block);
             }
-            report.MeetsTargets = report.StreetWeakPoints == 0 && archetype.weakPoints.Contains(report.WeakPoints.Count);
+            if (spec.High)
+                report.KeysCascade = Cascade(spec, baseline, spec.Keys);
+            report.MeetsTargets = report.StreetWeakPoints == 0 && archetype.weakPoints.Contains(report.WeakPoints.Count)
+                && (!archetype.High || report.KeysCascade >= archetype.weakPointCascade);
             return report;
         }
 
@@ -72,19 +79,24 @@ namespace Demolition.Generation
 
         /// <summary>
         /// The ground-level block whose loss brings down the most of the building, replayed the
-        /// way <see cref="Validate"/> judges weak points (detach, then overload crumble); above
-        /// ground level for a <see cref="BuildingSpec.High"/> building. A Clip Lab shot hits it,
-        /// and a level's first buildings carry their painted X on it (<c>LevelLayout.WeakMark</c>).
-        /// Null when nothing there can be hit (no blocks, only glass).
+        /// way <see cref="Validate"/> judges weak points (detach, then overload crumble); for a
+        /// <see cref="BuildingSpec.High"/> building the first of its keys, with what losing all of them
+        /// brings down. A Clip Lab shot hits it, and a level's first buildings carry their painted X
+        /// on it (<c>LevelLayout.WeakMark</c>). Null when nothing there can be hit (no blocks, only glass).
         /// </summary>
         public static SpecBlock WeakPoint(BuildingSpec spec, out float cascade)
         {
             cascade = 0f;
             SpecBlock best = null;
             Dictionary<Vector2Int, CellStress> baseline = Stress(spec.ToStructure());
+            if (spec.High)
+            {
+                cascade = Cascade(spec, baseline, spec.Keys);
+                return spec.Keys[0];
+            }
             foreach (SpecBlock block in spec.Blocks)
             {
-                if (AtStreet(block) == spec.High || block.Material == BlockMaterial.Glass)
+                if (!AtStreet(block) || block.Material == BlockMaterial.Glass)
                     continue;
                 float lost = Cascade(spec, baseline, block);
                 if (best == null || lost > cascade)
@@ -103,20 +115,27 @@ namespace Demolition.Generation
         /// give way first, as in play.
         /// </summary>
         /// <param name="stopAt">Stop once this share is lost (enough to call it a weak point).</param>
-        public static float Cascade(BuildingSpec spec, Dictionary<Vector2Int, CellStress> baseline, SpecBlock first, float stopAt = 1f)
+        public static float Cascade(BuildingSpec spec, Dictionary<Vector2Int, CellStress> baseline, SpecBlock first, float stopAt = 1f) =>
+            Cascade(spec, baseline, new[] { first }, stopAt);
+
+        /// <summary>The same, with every one of <paramref name="first"/> destroyed at once.</summary>
+        public static float Cascade(BuildingSpec spec, Dictionary<Vector2Int, CellStress> baseline, IReadOnlyList<SpecBlock> first, float stopAt = 1f)
         {
             BuildingStructure structure = spec.ToStructure();
             float total = spec.CellCount;
             int lost = 0;
             var cells = new List<Vector2Int>();
-            for (SpecBlock next = first; next != null && lost / total < stopAt;)
+            foreach (SpecBlock block in first)
+                cells.AddRange(block.Cells());
+            while (cells.Count > 0 && lost / total < stopAt)
             {
-                cells.Clear();
-                cells.AddRange(next.Cells());
                 int before = structure.CellCount;
                 structure.RemoveCells(cells);
                 lost += before - structure.CellCount;
-                next = FirstToCrumble(spec, structure, baseline);
+                cells.Clear();
+                SpecBlock next = FirstToCrumble(spec, structure, baseline);
+                if (next != null)
+                    cells.AddRange(next.Cells());
             }
             return lost / total;
         }

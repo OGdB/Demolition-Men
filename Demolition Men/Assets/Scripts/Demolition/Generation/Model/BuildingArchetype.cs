@@ -59,8 +59,8 @@ namespace Demolition.Generation
 
         /// <summary>How the building stands. Empty: storeys stacked on the street, so its weak point is
         /// at street level. <see cref="BuildingGrammar.PillarShape"/>: a ground floor that shrugs off
-        /// hits, an open storey on one pillar over it and <see cref="floors"/> storeys above that, so the
-        /// weak point is the pillar, a storey up. Needs <see cref="columnSpacing"/>.</summary>
+        /// hits, an open storey on two pillars over it and <see cref="floors"/> storeys above that, so it
+        /// comes down once both pillars, a storey up, are gone. Needs <see cref="columnSpacing"/>.</summary>
         public string shape = "";
 
         /// <summary>Interior support spacing in cells; 0 = no interior supports.</summary>
@@ -71,7 +71,8 @@ namespace Demolition.Generation
         public float chimneyChance;
 
         /// <summary>How many ground-level blocks (above it, for a <see cref="High"/> one) may each bring
-        /// down <see cref="weakPointCascade"/> of the building.</summary>
+        /// down <see cref="weakPointCascade"/> of the building. A high one's keys must bring down that
+        /// much together (<see cref="BuildingSpec.Keys"/>), so it may want none that does it alone.</summary>
         public IntRange weakPoints = new IntRange(1, 3);
         public float weakPointCascade = 0.3f;
 
@@ -108,8 +109,9 @@ namespace Demolition.Generation
 
         public bool Plated => !string.IsNullOrEmpty(shutter);
 
-        /// <summary>Its weak point is up high, not at the street (it has a <see cref="shape"/>): the
-        /// validator wants none at street level, and levels place it only where the pacing says `high`.</summary>
+        /// <summary>It stands on keys up high, not on anything at the street (it has a <see cref="shape"/>):
+        /// the validator wants no weak point at street level, and levels place it only where the pacing
+        /// says `high`.</summary>
         public bool High => !string.IsNullOrEmpty(shape);
 
         public static TileKind ParseTile(string name, TileKind fallback) =>
