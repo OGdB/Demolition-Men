@@ -21,13 +21,18 @@ namespace Demolition
         /// <summary>A block was destroyed by damage and had not been credited by a collapse.</summary>
         public static event Action<BlockDestroyedInfo> BlockDestroyed;
 
-        /// <summary>Destroying a block detached others from the ground.</summary>
+        /// <summary>Destroying a block detached others from the ground. They count as gone from now;
+        /// a big enough part creaks first and falls <see cref="CollapseInfo.Groan"/> seconds later.</summary>
         public static event Action<CollapseInfo> Collapsed;
+
+        /// <summary>What <see cref="Collapsed"/> announced comes down now (at once when it didn't creak).</summary>
+        public static event Action<CollapseInfo> Fell;
 
         internal static void RaiseBuildingReady(int cells) => BuildingReady?.Invoke(cells);
         internal static void RaiseStandingCellsRemoved(int building, int cells) => StandingCellsRemoved?.Invoke(building, cells);
         internal static void RaiseBlockDestroyed(BlockDestroyedInfo info) => BlockDestroyed?.Invoke(info);
         internal static void RaiseCollapsed(CollapseInfo info) => Collapsed?.Invoke(info);
+        internal static void RaiseFell(CollapseInfo info) => Fell?.Invoke(info);
     }
 
     public readonly struct BlockDestroyedInfo
@@ -53,12 +58,15 @@ namespace Demolition
         /// <summary>One entry per detached cell.</summary>
         public readonly IReadOnlyList<BlockMaterial> Cells;
         public readonly Vector3 Position;
+        /// <summary>Seconds it creaks before it falls, 0 when it falls at once.</summary>
+        public readonly float Groan;
 
-        public CollapseInfo(int instigator, IReadOnlyList<BlockMaterial> cells, Vector3 position)
+        public CollapseInfo(int instigator, IReadOnlyList<BlockMaterial> cells, Vector3 position, float groan)
         {
             Instigator = instigator;
             Cells = cells;
             Position = position;
+            Groan = groan;
         }
     }
 }

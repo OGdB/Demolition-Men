@@ -105,6 +105,12 @@ namespace Demolition
             new List<KeyValuePair<BuildingBlock, float>>();
         private float _crumbleTimer;
 
+        // Detached parts still creaking, and when they fall.
+        private readonly List<(float at, List<BuildingBlock> blocks, CollapseInfo info)> _groaning =
+            new List<(float, List<BuildingBlock>, CollapseInfo)>();
+        private const float GroanPuffsPerSecond = 25f;
+        private static readonly Color GroanDust = new Color(0.75f, 0.7f, 0.6f, 0.8f);
+
         // Player who last destroyed a block here. Gets the credit when a block dies with
         // no instigator of its own (overload crumble).
         private int _lastInstigator = -1;
@@ -151,8 +157,9 @@ namespace Demolition
         }
 
         /// <summary>Cells that just left the standing structure (destroyed, or detached and
-        /// falling). Cosmetics hung on them (the back wall) go with them.</summary>
-        public event System.Action<List<Vector2Int>> CellsRemoved;
+        /// falling), and the seconds the detached ones creak first. Cosmetics hung on them (the
+        /// back wall) go with them.</summary>
+        public event System.Action<List<Vector2Int>, float> CellsRemoved;
 
         /// <summary>Order-free hash of the standing cells: online, both devices compare it
         /// to catch a desync (docs/multiplayer.md §3).</summary>
@@ -224,7 +231,7 @@ namespace Demolition
         {
             List<Vector2Int> loose = _structure.RemoveUnsupported();
             if (loose.Count > 0)
-                CellsRemoved?.Invoke(loose);
+                CellsRemoved?.Invoke(loose, 0f);
             for (int i = 0; i < loose.Count; i++)
             {
                 if (!_blocks.TryGetValue(loose[i], out BuildingBlock block))
@@ -242,6 +249,22 @@ namespace Demolition
 
         private void Update()
         {
+            for (int i = _groaning.Count - 1; i >= 0; i--)
+            {
+                (float at, List<BuildingBlock> blocks, CollapseInfo info) = _groaning[i];
+                if (Time.time >= at)
+                {
+                    _groaning.RemoveAt(i);
+                    Drop(blocks, info);
+                }
+                else if (Random.value < GroanPuffsPerSecond * Time.deltaTime)
+                {
+                    BuildingBlock block = blocks[Random.Range(0, blocks.Count)];
+                    if (block != null)
+                        Particles.Burst(block.transform.position + Vector3.down * 0.5f, GroanDust, 5, 1.5f, 0.14f, 0.8f);
+                }
+            }
+
             // Online, overload crumble is the host's damage like any other.
             if (_crumbling.Count == 0 || NetRole.IsClient)
             {
@@ -569,11 +592,12 @@ namespace Demolition
 
             List<Vector2Int> detached = _structure.RemoveCells(block.Coords,
                 cell => _blocks.TryGetValue(cell, out BuildingBlock on) ? on.Coords : null);
+            float groan = !CrumbleDetached && detached.Count >= StructureDefaults.GroanCells ? StructureDefaults.GroanSeconds : 0f;
             if (CellsRemoved != null)
             {
                 var gone = new List<Vector2Int>(block.Coords);
                 gone.AddRange(detached);
-                CellsRemoved(gone);
+                CellsRemoved(gone, groan);
             }
 
             // Group detached cells into distinct blocks (a rigid block's cells always
@@ -593,12 +617,45 @@ namespace Demolition
 
             if (removed > 0)
                 DestructionEvents.RaiseStandingCellsRemoved(_netIndex, removed);
+            var info = new CollapseInfo(instigator, collapsed, block.transform.position, groan);
             if (collapsed.Count > 0)
-                DestructionEvents.RaiseCollapsed(new CollapseInfo(instigator, collapsed, block.transform.position));
+                DestructionEvents.RaiseCollapsed(info);
+
+            if (groan > 0f && fallers.Count > 0)
+            {
+                // Tips over towards the support it just lost.
+                float middle = 0f;
+                foreach (BuildingBlock faller in fallers)
+                    middle += faller.transform.position.x / fallers.Count;
+                float side = info.Position.x >= middle ? 1f : -1f;
+                foreach (BuildingBlock faller in fallers)
+                {
+                    faller.MarkCredited();
+                    faller.Groan(side);
+                    if (_riders.TryGetValue(faller, out var riders))
+                        foreach (BuildingBlock rider in riders)
+                            if (rider != null)
+                                rider.Groan(side);
+                }
+                _groaning.Add((Time.time + groan, fallers, info));
+            }
+            else
+                Drop(fallers, info);
+
+            RefreshStressVisuals();
+        }
+
+        // The detached blocks come down. One broken while it creaked is gone already.
+        private void Drop(List<BuildingBlock> fallers, CollapseInfo info)
+        {
+            if (info.Cells.Count > 0)
+                DestructionEvents.RaiseFell(info);
 
             int fallen = 0;
             for (int i = 0; i < fallers.Count; i++)
             {
+                if (fallers[i] == null)
+                    continue;
                 fallers[i].MarkCredited();
                 ReleaseAttached(fallers[i]);
                 if (CrumbleDetached)
@@ -617,8 +674,6 @@ namespace Demolition
                     fallers[i].Vanish();
                 }
             }
-
-            RefreshStressVisuals();
         }
 
         // The host left the structure: its riders fall, its dressing goes out in a puff of smoke.

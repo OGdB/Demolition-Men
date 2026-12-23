@@ -715,7 +715,7 @@ namespace Demolition
             return false;
         }
 
-        // Blocks coming down on the player's head (a collapse it set off), and the way out from
+        // Blocks coming down on the player's head, or creaking over it (a collapse it set off), and the way out from
         // under them (-1 back, +1 on only when nothing falls ahead).
         private bool DebrisAbove(Vector2 feet, out float escape)
         {
@@ -726,10 +726,8 @@ namespace Demolition
             for (int i = 0; i < count; i++)
             {
                 Rigidbody2D body = _overlaps[i].attachedRigidbody;
-                if (body == null || body.linearVelocity.y > -1f)
-                    continue;
                 var block = _overlaps[i].GetComponentInParent<BuildingBlock>();
-                if (block == null || !block.IsFalling)
+                if (body == null || block == null || !block.IsFalling || (!block.IsGroaning && body.linearVelocity.y > -1f))
                     continue;
                 float x = body.position.x;
                 left = Mathf.Min(left, x);
@@ -751,7 +749,7 @@ namespace Demolition
             for (int i = 0; i < count; i++)
             {
                 var block = _overlaps[i].GetComponentInParent<BuildingBlock>();
-                if (block != null && !block.Explosive && (block.IsRubble || (block.IsFalling && !Tumbling(_overlaps[i]))))
+                if (block != null && !block.Explosive && (block.IsRubble || (block.IsFalling && !Tumbling(block, _overlaps[i]))))
                     return true;
             }
             return false;
@@ -764,14 +762,15 @@ namespace Demolition
             for (int i = 0; i < count; i++)
             {
                 var block = _overlaps[i].GetComponentInParent<BuildingBlock>();
-                if (block != null && block.IsFalling && Tumbling(_overlaps[i]))
+                if (block != null && block.IsFalling && Tumbling(block, _overlaps[i]))
                     return true;
             }
             return false;
         }
 
-        private static bool Tumbling(Collider2D debris) =>
-            debris.attachedRigidbody != null && debris.attachedRigidbody.linearVelocity.sqrMagnitude > 0.25f;
+        // A groaning block hangs still, but not for long.
+        private static bool Tumbling(BuildingBlock block, Collider2D debris) =>
+            block.IsGroaning || debris.attachedRigidbody != null && debris.attachedRigidbody.linearVelocity.sqrMagnitude > 0.25f;
 
         // Pressing against the motion until it stands (letting go coasts 7 units from full speed), then standing.
         private float Brake(float standing)

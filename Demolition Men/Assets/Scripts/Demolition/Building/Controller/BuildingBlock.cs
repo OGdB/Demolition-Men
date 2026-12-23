@@ -11,7 +11,9 @@ namespace Demolition
     ///  - <b>Supported</b>: Rigidbody2D is Static (near-zero solver cost, no stacking jitter).
     ///    Under structural stress it visually leans/sags/trembles so players can anticipate
     ///    a collapse — sprite only, the collider never moves.
-    ///  - <b>Falling</b>: on detach it flips to Dynamic and can hurt the player on impact.
+    ///  - <b>Groaning</b>: detached with enough others, it hangs on for a moment, leaning and
+    ///    shaking: loose debris to every rule, but still solid and in place.
+    ///  - <b>Falling</b>: it flips to Dynamic and can hurt the player on impact.
     ///  - <b>Rubble</b>: once it settles it re-freezes to Static and stays around as debris.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -56,7 +58,10 @@ namespace Demolition
         /// <summary>Grid cells this block occupies (one for unit bricks, several for
         /// beams/platforms/walls). Empty while unregistered or for cosmetic riders.</summary>
         public IReadOnlyList<Vector2Int> Coords => _coords;
+        /// <summary>Detached and not settled yet: coming down, or about to (<see cref="IsGroaning"/>).</summary>
         public bool IsFalling { get; private set; }
+        /// <summary>Detached, creaking in place until its building lets it go (<see cref="BeginFalling"/>).</summary>
+        public bool IsGroaning { get; private set; }
         public bool IsRubble { get; private set; }
         /// <summary>Current cosmetic stress, 0 (solid) .. 1 (about to give).</summary>
         public float Stress { get; private set; }
@@ -354,6 +359,7 @@ namespace Demolition
                 return;
             if (IsRubble)
                 Wake();
+            BeginFalling(); // knocked loose while it creaks, it doesn't wait for the rest
             _rb.AddForce(impulse, ForceMode2D.Impulse);
         }
 
@@ -440,7 +446,7 @@ namespace Demolition
             float targetSag = _targetSag;
             float targetDrift = _targetDrift;
             float stress = Stress;
-            if (IsFalling || IsRubble)
+            if ((IsFalling && !IsGroaning) || IsRubble)
             {
                 // Real physics has taken over — ease the fake lean back out.
                 targetLean = 0f;
@@ -465,12 +471,24 @@ namespace Demolition
                 _visual.localRotation, Quaternion.Euler(0f, 0f, targetLean) * _visualBaseRot, k);
         }
 
-        /// <summary>Static structure -> falling debris. Called for every detached cell.</summary>
-        public void BeginFalling()
+        /// <summary>Detached, but it holds for a moment: it leans and shakes in place until
+        /// <see cref="BeginFalling"/>.</summary>
+        /// <param name="side">Which way it leans: -1 left, 1 right.</param>
+        public void Groan(float side)
         {
             if (IsFalling || IsRubble)
                 return;
+            IsFalling = IsGroaning = true;
+            SetStress(1f, -side * 0.4f, side * 0.6f, 1f);
+        }
+
+        /// <summary>Static structure -> falling debris. Called for every detached cell.</summary>
+        public void BeginFalling()
+        {
+            if ((IsFalling && !IsGroaning) || IsRubble)
+                return;
             IsFalling = true;
+            IsGroaning = false;
             _settleTimer = 0f;
 
             // Blocks migrated from the old joint-based system may still carry authored
@@ -491,7 +509,7 @@ namespace Demolition
 
         private void FixedUpdate()
         {
-            if (!IsFalling)
+            if (!IsFalling || IsGroaning)
                 return;
             _fallVelocity = _rb.linearVelocity;
             if (_solidWhenClear && !InPlayer())
@@ -547,7 +565,7 @@ namespace Demolition
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            if (!IsFalling)
+            if (!IsFalling || IsGroaning)
                 return;
 
             float impact = collision.relativeVelocity.magnitude;

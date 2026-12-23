@@ -48,7 +48,8 @@ PlayerCombat.applyDamage()   (attack-animation event)
   └─ Physics2D.OverlapCircleAll → BuildingBlock.TakeDamage(dmg)
        └─ health ≤ 0 → DestructibleBuilding.OnBlockDestroyed(block)
             ├─ BuildingStructure.RemoveCell(coord)  → List<detached cells>   (pure, deterministic)
-            └─ for each detached block → BeginFalling()  (Static → Dynamic + gravity + nudge)
+            └─ for each detached block → BeginFalling()  (Static → Dynamic + gravity + nudge;
+               6 cells or more creak in place for a second first: Groan())
 ```
 The only physics touched is the handful of blocks currently falling. The structural decision
 ("what detached") is discrete integer graph work, run only on a destruction event.

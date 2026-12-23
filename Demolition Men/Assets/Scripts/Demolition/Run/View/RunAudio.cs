@@ -4,7 +4,7 @@ namespace Demolition.Run
 {
     /// <summary>
     /// The sound of things breaking: a crunch per destroyed block (pitched by material, a
-    /// clang for metal), a rumble per collapse scaled by its size and a zap when a building's
+    /// clang for metal), a creak while a collapse hangs on, a rumble scaled by its size as it falls and a zap when a building's
     /// power fails. Clips are synthesised
     /// once (<see cref="SynthSound"/>); a small pool of 2D sources plays them.
     /// </summary>
@@ -20,8 +20,10 @@ namespace Demolition.Run
         private static AudioClip _clang;
         private static AudioClip _rumble;
         private static AudioClip _zap;
+        private static AudioClip _creak;
         private AudioSource[] _voices;
         private AudioSource _rumbleVoice;
+        private AudioSource _creakVoice;
         private float _rumbleSize;
         private int _next;
         private int _frame;
@@ -40,9 +42,12 @@ namespace Demolition.Run
                 _clang = Clip("Clang", SynthSound.Clang(0.45f, 310f, 4));
                 _rumble = Clip("Rumble", SynthSound.Rumble(1.6f, 5));
                 _zap = Clip("Zap", SynthSound.Noise(0.3f, 6, 0.95f, 0.6f, highPass: true, grain: 0.6f, decay: 5f));
+                _creak = Clip("Creak", SynthSound.Creak(StructureDefaults.GroanSeconds, 7));
             }
             _rumbleVoice = gameObject.AddComponent<AudioSource>();
             _rumbleVoice.playOnAwake = false;
+            _creakVoice = gameObject.AddComponent<AudioSource>();
+            _creakVoice.playOnAwake = false;
             _voices = new AudioSource[Voices];
             for (int i = 0; i < Voices; i++)
             {
@@ -55,6 +60,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed += OnBlockDestroyed;
             DestructionEvents.Collapsed += OnCollapsed;
+            DestructionEvents.Fell += OnFell;
             Generation.BuildingLights.PowerWentOut += OnPowerWentOut;
         }
 
@@ -62,6 +68,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed -= OnBlockDestroyed;
             DestructionEvents.Collapsed -= OnCollapsed;
+            DestructionEvents.Fell -= OnFell;
             Generation.BuildingLights.PowerWentOut -= OnPowerWentOut;
         }
 
@@ -87,6 +94,14 @@ namespace Demolition.Run
         }
 
         private void OnCollapsed(CollapseInfo info)
+        {
+            if (info.Groan <= 0f || _creakVoice.isPlaying)
+                return; // several parts cut loose by one blast creak as one
+            _creakVoice.pitch = Random.Range(0.9f, 1.05f);
+            _creakVoice.PlayOneShot(_creak, volume);
+        }
+
+        private void OnFell(CollapseInfo info)
         {
             // Its own source: re-pitching a shared voice would bend a rumble still playing.
             float size = Mathf.Clamp01(info.Cells.Count / 40f);

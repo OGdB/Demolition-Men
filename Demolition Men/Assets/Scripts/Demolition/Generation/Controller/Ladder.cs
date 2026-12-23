@@ -59,10 +59,19 @@ namespace Demolition.Generation
                 _building.CellsRemoved -= OnCellsRemoved;
         }
 
-        private void OnCellsRemoved(List<Vector2Int> cells)
+        private void OnCellsRemoved(List<Vector2Int> cells, float groan)
         {
             if (!cells.Contains(_host))
                 return;
+            // Its host only came loose (still registered): it holds, to climb down, while that creaks.
+            if (groan > 0f && _building.TryGetBlock(_host, out _))
+                Invoke(nameof(Break), groan);
+            else
+                Break();
+        }
+
+        private void Break()
+        {
             Particles.Burst(transform.position + Vector3.up * (Top - transform.position.y) * 0.5f, Dust, 8, 2f, 0.12f, 0.5f);
             Destroy(gameObject);
         }

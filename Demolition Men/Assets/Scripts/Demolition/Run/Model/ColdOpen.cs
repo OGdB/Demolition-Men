@@ -24,8 +24,8 @@ namespace Demolition.Run
         public const float Patience = 4f;
         /// <summary>The swing hasn't dropped the block by now: it drops without one.</summary>
         public const float SwingLimit = 1.2f;
-        /// <summary>The building comes down for this long before the title covers it.</summary>
-        public const float DustSeconds = 0.5f;
+        /// <summary>The building creaks, then comes down for half a second before the title covers it.</summary>
+        public const float DustSeconds = StructureDefaults.GroanSeconds + 0.5f;
         /// <summary>The title is over by now, even if its view never said so.</summary>
         public const float TitleLimit = 4f;
 
