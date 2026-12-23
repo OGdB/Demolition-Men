@@ -75,7 +75,7 @@ namespace Demolition
         /// <summary>The walls over two pillars take longer to topple: it stays out while they do, up to this long after the creak.</summary>
         private const float OutAtMost = 6f;
         /// <summary>Up the ladder, through one pillar, half through the other, out and clear.</summary>
-        private const float PillarSeconds = 8f;
+        private const float PillarSeconds = 6f;
         private const float SightEvery = 0.15f;
         /// <summary>After calling the crane or setting the charges, it watches for them this long.</summary>
         private const float StrikeWatch = 8f;
