@@ -495,7 +495,7 @@ namespace Demolition
         // ---------------- Pillars and creaks ----------------
 
         // A building on two pillars up high that still stand: just ahead with its ladder up and
-        // the time and health to go in, or around it with its feet on the open storey's floor.
+        // the time to go in (hurt or not: on the ground floor the storeys come down on it), or around it with its feet on the open storey's floor.
         // last: where the only pillar left stands, if there is just one.
         private bool OnPillars(Vector2 feet, out DestructibleBuilding building, out float last)
         {
@@ -525,7 +525,7 @@ namespace Demolition
                 if (up > -0.5f)
                     return true;
                 SpecLadder ladder = place.Spec.Ladders.Find(l => l.X < 0);
-                return feet.x < x && ladder != null && building.TryGetBlock(ladder.Host, out _) && Daring(feet)
+                return feet.x < x && ladder != null && building.TryGetBlock(ladder.Host, out _)
                     && feet.x - CameraLeft() - ScrollSpeed() * PillarSeconds > Pressed + ClearOf - 1f;
             }
             return false;
