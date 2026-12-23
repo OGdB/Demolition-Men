@@ -3,7 +3,7 @@
   "level": "town-03",
   "building": 15,
   "offset": -22,
-  "upgrades": 0,
+  "upgrades": 5,
   "hud": true,
   "camera": {"mode": "run"},
   "width": 1920,

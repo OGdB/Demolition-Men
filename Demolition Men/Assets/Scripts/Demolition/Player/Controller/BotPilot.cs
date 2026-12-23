@@ -68,10 +68,12 @@ namespace Demolition
         private const float InSeconds = 2.5f;
         /// <summary>A swing reaches this far from the feet; hitting from here leaves the shortest way out.</summary>
         private const float ArmsLength = 2f;
-        /// <summary>Clear of a building coming down: this far out from its wall.</summary>
+        /// <summary>Clear of a building coming down: at least this far out from its wall.</summary>
         private const float ClearOf = 3f;
         /// <summary>The creak, and a moment for the building to land.</summary>
         private const float OutSeconds = StructureDefaults.GroanSeconds + 1.2f;
+        /// <summary>The walls over two pillars take longer to topple: it stays out while they do, up to this long after the creak.</summary>
+        private const float OutAtMost = 6f;
         /// <summary>Up the ladder, through one pillar, half through the other, out and clear.</summary>
         private const float PillarSeconds = 8f;
         private const float SightEvery = 0.15f;
@@ -113,8 +115,9 @@ namespace Demolition
         private float _climbedFrom;
         private float _inUntil; // off a ladder's top: no stepping back
         // Getting out of a building that creaks: until when, which way, and how far is clear.
-        private float _outUntil;
-        private float _outWay, _outX;
+        private Vector3? _creak; // heard one: looked at next frame, when what broke with it (the door) is gone
+        private float _outUntil, _outAtMost;
+        private float _outWay, _outX, _outWall;
         private float _backUntil;
         private float _escape = -1f; // which way out from under the debris
         // Stepping back for a run at a throw: back to this x, then in again.
@@ -195,6 +198,11 @@ namespace Demolition
                 return;
             }
 
+            if (_creak is Vector3 creak)
+            {
+                _creak = null;
+                GetOut(feet, creak);
+            }
             BuildingBlock block = BlockAhead(feet);
             bool headroom = Headroom(feet);
             // A heap in the way gets punched through as a player would, rather than walked into:
@@ -253,6 +261,10 @@ namespace Demolition
             {
                 throwNow = fire = false;
                 move = (_outX - feet.x) * _outWay > 0f ? _outWay : 0f;
+                if (_outWay < 0f && feet.x < CameraLeft() + EdgeMargin)
+                    move = 1f; // the camera catches up: along with its edge
+                if (ToppledOver(feet))
+                    _outUntil = Mathf.Max(_outUntil, Mathf.Min(now + 0.3f, _outAtMost));
                 attack = move > 0f && block != null && !block.Explosive;
                 if (move < 0f)
                     move = Back(feet);
@@ -530,12 +542,13 @@ namespace Demolition
         }
 
         // A support gives way with the building still on it: whoever is in or under it gets out.
-        private void OnCreaked(Vector3 at)
+        private void OnCreaked(Vector3 at) => _creak = at;
+
+        private void GetOut(Vector2 feet, Vector3 at)
         {
             LevelLayout layout = _level != null ? _level.Layout : null;
             if (layout == null || !float.IsPositiveInfinity(StopX) || Time.time < _outUntil)
                 return;
-            Vector2 feet = transform.position;
             foreach (BuildingPlacement place in layout.Buildings)
             {
                 float left = _level.transform.position.x + place.X, right = left + place.Spec.Width;
@@ -543,13 +556,35 @@ namespace Demolition
                     continue;
                 _outWay = BotTactics.WayOut(feet.x - left, OpenTo(feet, left), right - feet.x,
                     OpenTo(feet, right) && !PitAt(new Vector2(right + 1f, feet.y)) && !PitAt(new Vector2(right + ClearOf, feet.y)));
-                _outX = _outWay < 0f ? left - ClearOf : right + ClearOf;
+                _outWall = _outWay < 0f ? left : right;
+                // The storeys on the pillars topple into the street as far out as they are high. On,
+                // the pits are only looked for as far as ClearOf.
+                float top = at.y + ClearOf;
+                if (_outWay < 0f && place.Spec.High && DestructibleBuilding.TryGetByNetIndex(layout.Buildings.IndexOf(place), out DestructibleBuilding building))
+                    foreach (BuildingBlock block in building.StandingBlocks)
+                        top = Mathf.Max(top, block.transform.position.y + 0.5f);
+                _outX = _outWall + _outWay * (top - at.y);
                 _outUntil = Time.time + OutSeconds;
+                _outAtMost = Time.time + (place.Spec.High ? OutAtMost : OutSeconds);
                 _inUntil = 0f;
                 _runUpFrom = float.NegativeInfinity;
                 Debug.Log($"Bot: {name} hears a creak at x {at.x:0.0} y {at.y:0.0}, leaves {(_outWay < 0f ? "back" : "on")} from x {feet.x:0.0} y {feet.y:0.0}");
                 return;
             }
+        }
+
+        // Something of the building it left still on its way down, over the street or its wall.
+        private bool ToppledOver(Vector2 feet)
+        {
+            float from = _outWall - _outWay * 1.5f, to = _outX + _outWay;
+            int count = Physics2D.OverlapBox(new Vector2((from + to) * 0.5f, feet.y + 10f), new Vector2(Mathf.Abs(to - from), 20f), 0f, Solid, _overlaps);
+            for (int i = 0; i < count; i++)
+            {
+                var block = _overlaps[i].GetComponentInParent<BuildingBlock>();
+                if (block != null && block.IsFalling && Tumbling(_overlaps[i]))
+                    return true;
+            }
+            return false;
         }
 
         // Nothing in the way at body height from the feet to x; a pane breaks at a touch.
