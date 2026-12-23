@@ -1,0 +1,89 @@
+{
+  "out": "content-work/media/edits/ad-concept-7-first-game.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 60,
+  "logo": "brand/logo.png",
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.3,
+  "segments": [
+    {
+      "file": "content-work/media/raw/fall-town-03-tower/take1.mp4",
+      "at": "collapse",
+      "before": 0.3,
+      "after": 2.0,
+      "texts": [
+        {
+          "text": "THE FIRST GAME",
+          "to": 1.1
+        },
+        {
+          "text": "I'M PUBLISHING MYSELF.",
+          "from": 1.1
+        }
+      ]
+    },
+    {
+      "file": "content-work/media/raw/ad-one-hit/take1.mp4",
+      "start": 6.3,
+      "end": 8.8,
+      "zoom": 1.6,
+      "x": 0.58,
+      "y": 0.5,
+      "texts": [
+        {
+          "text": "FIND THE WEAK POINT...",
+          "to": 0.6
+        },
+        {
+          "text": "...AND IT ALL\nCOMES DOWN.",
+          "from": 0.6
+        }
+      ]
+    },
+    {
+      "file": "content-work/media/raw/co-op/take3.mp4",
+      "at": "collapse",
+      "before": 1.2,
+      "after": 1.6,
+      "text": "PLAY WITH A FRIEND",
+      "zoom": 1.5,
+      "x": 0.58,
+      "y": 0.62
+    },
+    {
+      "file": "content-work/media/raw/gas-chain/take1.mp4",
+      "at": "blast",
+      "before": 0.3,
+      "after": 2.0,
+      "text": "DYNAMITE. GAS TANKS.",
+      "zoom": 1.2,
+      "x": 0.53,
+      "y": 0.72
+    },
+    {
+      "file": "content-work/media/raw/tower/take1.mp4",
+      "at": "collapse",
+      "before": 0.4,
+      "after": 3.0,
+      "text": "LEVEL 3 CITIES"
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 3.5,
+      "texts": [
+        {
+          "text": "WOULD YOU\nPLAY IT?",
+          "to": 1.7
+        },
+        {
+          "text": "PLAY FREE NOW",
+          "from": 1.7
+        }
+      ]
+    }
+  ]
+}
