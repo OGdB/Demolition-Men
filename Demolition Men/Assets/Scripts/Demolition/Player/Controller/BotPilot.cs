@@ -1,4 +1,5 @@
 using Demolition.Actions;
+using Demolition.Generation;
 using Demolition.Levels;
 using Demolition.Run;
 using UnityEngine;
@@ -12,8 +13,10 @@ namespace Demolition
     /// jump in turn). It plays safe the way a player
     /// learns to: dynamite only from outside its blast, at what fists barely dent (supports,
     /// metal) and at gas tanks; never a punch at a gas tank (it jumps them); out from under a
-    /// collapse; up the ladder at a plated wall and in at the window; never a swing at a
-    /// scaffold's legs; and never so far back that the scrolling camera leaves it behind. Once its action
+    /// collapse, and out of a building once a support in it creaks; up the ladder at a plated wall
+    /// and in at the window; the same at a building that stands on two pillars up high, where it
+    /// breaks the first, hits the last from as far off as it can and runs for it at the creak;
+    /// never a swing at a scaffold's legs; and never so far back that the scrolling camera leaves it behind. Once its action
     /// meter is full it fires the action where a player would (<see cref="BotTactics"/>) and
     /// stays out of its strike (the charges' 3-2-1, the crane's pallet). Walking to a
     /// point (<see cref="StopX"/>, the Clip Lab) it only clears the way. Drives the player
@@ -63,6 +66,14 @@ namespace Demolition
         private const float CraneReach = 5f;
         /// <summary>Off the top of a ladder it presses on this long whatever falls: behind it is the drop.</summary>
         private const float InSeconds = 2.5f;
+        /// <summary>A swing reaches this far from the feet; hitting from here leaves the shortest way out.</summary>
+        private const float ArmsLength = 2f;
+        /// <summary>Clear of a building coming down: this far out from its wall.</summary>
+        private const float ClearOf = 3f;
+        /// <summary>The creak, and a moment for the building to land.</summary>
+        private const float OutSeconds = StructureDefaults.GroanSeconds + 1.2f;
+        /// <summary>Up the ladder, through one pillar, half through the other, out and clear.</summary>
+        private const float PillarSeconds = 8f;
         private const float SightEvery = 0.15f;
         /// <summary>After calling the crane or setting the charges, it watches for them this long.</summary>
         private const float StrikeWatch = 8f;
@@ -101,6 +112,9 @@ namespace Demolition
         private bool _climbing;
         private float _climbedFrom;
         private float _inUntil; // off a ladder's top: no stepping back
+        // Getting out of a building that creaks: until when, which way, and how far is clear.
+        private float _outUntil;
+        private float _outWay, _outX;
         private float _backUntil;
         private float _escape = -1f; // which way out from under the debris
         // Stepping back for a run at a throw: back to this x, then in again.
@@ -130,12 +144,14 @@ namespace Demolition
         {
             if (_health != null)
                 _health.Hurt += OnHurt;
+            DestructionEvents.Creaked += OnCreaked;
         }
 
         private void OnDisable()
         {
             if (_health != null)
                 _health.Hurt -= OnHurt;
+            DestructionEvents.Creaked -= OnCreaked;
         }
 
         // In Start: the run assigns devices to players when it wakes, after this was added.
@@ -230,12 +246,35 @@ namespace Demolition
                 }
             }
 
+            // A building on two pillars up high: past its door to the ladder, and at the last pillar
+            // a swing's length off. A creak: out, whatever else there is to do.
+            bool leaving = now < _outUntil, upTo = false, atLast = false;
+            if (leaving)
+            {
+                throwNow = fire = false;
+                move = (_outX - feet.x) * _outWay > 0f ? _outWay : 0f;
+                attack = move > 0f && block != null && !block.Explosive;
+                if (move < 0f)
+                    move = Back(feet);
+            }
+            else if (now >= _backUntil && float.IsPositiveInfinity(StopX) && OnPillars(feet, out DestructibleBuilding high, out float last))
+            {
+                upTo = feet.x < high.transform.position.x;
+                if (upTo && block != null && block.Building == high)
+                    attack = false;
+                if (last > feet.x && last - feet.x < ArmsLength + 0.3f)
+                {
+                    atLast = attack = true;
+                    move = last - feet.x > ArmsLength ? 1f : 0f;
+                }
+            }
+
             // A plated wall: fists get nowhere in the time the camera gives. Up its ladder, then in
             // at the window like any block in the way. A stick in hand or on its way goes first.
             float climb = 0f;
-            Generation.Ladder ladder = _motor.Ladder;
+            Ladder ladder = _motor.Ladder;
             bool plated = block != null && block.Material == BlockMaterial.Metal && !block.Explosive;
-            if (ladder != null && (plated || _motor.IsClimbing) && now >= _backUntil && !_combat.DynamiteOut
+            if (ladder != null && !leaving && (plated || upTo || _motor.IsClimbing) && now >= _backUntil && !_combat.DynamiteOut
                 && float.IsNegativeInfinity(_runUpFrom) && float.IsPositiveInfinity(StopX))
             {
                 move = 1f;
@@ -261,7 +300,7 @@ namespace Demolition
                 else if (feet.y > _climbedFrom + 2f)
                     _inUntil = now + InSeconds;
             }
-            if (now < _inUntil && move < 0.5f && float.IsPositiveInfinity(StopX))
+            if (now < _inUntil && !leaving && !atLast && move < 0.5f && float.IsPositiveInfinity(StopX))
             {
                 // Just in at a window off a ladder: a step back from falling debris is a fall to the street.
                 move = 1f;
@@ -316,7 +355,8 @@ namespace Demolition
                 move = Brake(0f); // standing means standing: letting go coasts 7 units, over a pit's edge too
             Status = $"move {move:0} climb {climb:0} attack {attack} jump {jump} throw {throwNow} head {headroom} pit {pit} gnd {grounded} ahead {(block != null ? $"{block.Material}{(block.Explosive ? "!" : "")} {block.HealthFraction:0.00}" : "-")}"
                      + $" back {Mathf.Max(0f, _backUntil - now):0.0} runUp {(float.IsNegativeInfinity(_runUpFrom) ? "-" : $"{_runUpFrom:0.0}")} out {_combat.DynamiteOut} tnt {_combat.DynamiteCount}"
-                     + $" action {(_action != null ? $"{_action.Info.Id} {_action.Meter.Fraction:0.00}{(fire ? " FIRE" : "")}" : "-")}";
+                     + $" action {(_action != null ? $"{_action.Info.Id} {_action.Meter.Fraction:0.00}{(fire ? " FIRE" : "")}" : "-")}"
+                     + (leaving ? $" OUT to {_outX:0.0}" : upTo ? " to the pillars" : atLast ? " last pillar" : "");
 
             _source.Next.Move = new Vector2(move, climb);
             _source.Next.AttackHeld = attack;
@@ -438,6 +478,94 @@ namespace Demolition
                 }
             }
             return nearest;
+        }
+
+        // ---------------- Pillars and creaks ----------------
+
+        // A building on two pillars up high that still stand: just ahead with its ladder up and
+        // the time and health to go in, or around it with its feet on the open storey's floor.
+        // last: where the only pillar left stands, if there is just one.
+        private bool OnPillars(Vector2 feet, out DestructibleBuilding building, out float last)
+        {
+            building = null;
+            last = float.PositiveInfinity;
+            LevelLayout layout = _level != null ? _level.Layout : null;
+            for (int i = 0; layout != null && i < layout.Buildings.Count; i++)
+            {
+                BuildingPlacement place = layout.Buildings[i];
+                float x = _level.transform.position.x + place.X;
+                if (!place.Spec.High || feet.x < x - 4f || feet.x > x + place.Spec.Width
+                    || !DestructibleBuilding.TryGetByNetIndex(i, out building))
+                    continue;
+                int standing = 0;
+                foreach (SpecBlock key in place.Spec.Keys)
+                {
+                    if (!Stands(building, place.Spec, key))
+                        continue;
+                    standing++;
+                    last = x + key.Rect.xMin;
+                }
+                if (standing != 1)
+                    last = float.PositiveInfinity;
+                float up = feet.y - building.transform.position.y - place.Spec.Keys[0].Rect.yMin;
+                if (standing == 0 || up > 3f)
+                    return false;
+                if (up > -0.5f)
+                    return true;
+                SpecLadder ladder = place.Spec.Ladders.Find(l => l.X < 0);
+                return feet.x < x && ladder != null && building.TryGetBlock(ladder.Host, out _) && Daring(feet)
+                    && feet.x - CameraLeft() - ScrollSpeed() * PillarSeconds > Pressed + ClearOf - 1f;
+            }
+            return false;
+        }
+
+        // A pillar holds as long as every block of it does, from its foot to the slab over it.
+        private static bool Stands(DestructibleBuilding building, BuildingSpec spec, SpecBlock key)
+        {
+            Vector2Int cell = key.Rect.min;
+            for (; spec.At(cell) is SpecBlock block && block.Kind == key.Kind; cell.y++)
+                if (!building.TryGetBlock(cell, out _))
+                    return false;
+            return true;
+        }
+
+        // A support gives way with the building still on it: whoever is in or under it gets out.
+        private void OnCreaked(Vector3 at)
+        {
+            LevelLayout layout = _level != null ? _level.Layout : null;
+            if (layout == null || !float.IsPositiveInfinity(StopX) || Time.time < _outUntil)
+                return;
+            Vector2 feet = transform.position;
+            foreach (BuildingPlacement place in layout.Buildings)
+            {
+                float left = _level.transform.position.x + place.X, right = left + place.Spec.Width;
+                if (place.IsProp || at.x < left || at.x > right || feet.x < left - ClearOf || feet.x > right + ClearOf)
+                    continue;
+                _outWay = BotTactics.WayOut(feet.x - left, OpenTo(feet, left), right - feet.x,
+                    OpenTo(feet, right) && !PitAt(new Vector2(right + 1f, feet.y)) && !PitAt(new Vector2(right + ClearOf, feet.y)));
+                _outX = _outWay < 0f ? left - ClearOf : right + ClearOf;
+                _outUntil = Time.time + OutSeconds;
+                _inUntil = 0f;
+                _runUpFrom = float.NegativeInfinity;
+                Debug.Log($"Bot: {name} hears a creak at x {at.x:0.0} y {at.y:0.0}, leaves {(_outWay < 0f ? "back" : "on")} from x {feet.x:0.0} y {feet.y:0.0}");
+                return;
+            }
+        }
+
+        // Nothing in the way at body height from the feet to x; a pane breaks at a touch.
+        private bool OpenTo(Vector2 feet, float x)
+        {
+            foreach (float height in ThrowHeights)
+            {
+                int count = Physics2D.Raycast(feet + new Vector2(0f, height), new Vector2(x - feet.x, 0f), Solid, _hits, Mathf.Abs(x - feet.x));
+                for (int i = 0; i < count; i++)
+                {
+                    var block = _hits[i].collider.GetComponentInParent<BuildingBlock>();
+                    if (block != null ? block.Material != BlockMaterial.Glass : _hits[i].collider.GetComponentInParent<PlayerHealth>() == null)
+                        return false;
+                }
+            }
+            return true;
         }
 
         // ---------------- The action ----------------
@@ -656,9 +784,14 @@ namespace Demolition
             float left = CameraLeft();
             if (float.IsNegativeInfinity(left))
                 return float.PositiveInfinity;
-            ScrollCamera scroll = RunController.Current.Camera.GetComponent<ScrollCamera>();
-            float speed = scroll != null ? Mathf.Max(scroll.ScrollSpeed, 0.1f) : 2f;
-            return (feet.x - left - EdgeMargin) / speed;
+            return (feet.x - left - EdgeMargin) / ScrollSpeed();
+        }
+
+        private static float ScrollSpeed()
+        {
+            RunController run = RunController.Current;
+            ScrollCamera scroll = run != null && run.Camera != null ? run.Camera.GetComponent<ScrollCamera>() : null;
+            return scroll != null ? Mathf.Max(scroll.ScrollSpeed, 0.1f) : 2f;
         }
 
         // The other player close by and swinging at something: worth the shovel lean's boost.

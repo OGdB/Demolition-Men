@@ -1,0 +1,17 @@
+{
+  "id": "bot-pillars",
+  "level": "town-03",
+  "building": 15,
+  "offset": -22,
+  "upgrades": 0,
+  "hud": true,
+  "camera": {"mode": "run"},
+  "width": 1920,
+  "height": 1080,
+  "length": 26,
+  "takes": 1,
+  "steps": [
+    {"p": 1, "do": "bot", "seconds": 25},
+    {"p": 0, "do": "wait", "seconds": 25}
+  ]
+}

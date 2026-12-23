@@ -31,6 +31,16 @@ namespace Demolition.Tests
         }
 
         [Test]
+        public void WayOut_TheNearerOpenSide_ElseBack()
+        {
+            Assert.AreEqual(-1f, BotTactics.WayOut(6f, true, 4f, false), "the last pillar stands in the way on");
+            Assert.AreEqual(1f, BotTactics.WayOut(6f, true, 4f, true));
+            Assert.AreEqual(-1f, BotTactics.WayOut(3f, true, 7f, true));
+            Assert.AreEqual(1f, BotTactics.WayOut(3f, false, 7f, true));
+            Assert.AreEqual(-1f, BotTactics.WayOut(6f, false, 4f, false), "it came in that way");
+        }
+
+        [Test]
         public void Burp_AtABuildingJustAhead_FromOutside()
         {
             Assert.IsTrue(BotTactics.Fire(ActionKind.Burp, AtBuilding(2f)));
