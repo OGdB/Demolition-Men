@@ -6,68 +6,76 @@ using UnityEngine.TestTools;
 namespace Demolition.Tests
 {
     /// <summary>
-    /// What a collapse does with the blocks it cuts loose: a big part counts as gone at once but
-    /// creaks in place first (time to get out from under it), a few bricks drop at once. A few seconds.
+    /// How a building comes down: with nothing left under it it falls at once, never hanging in the
+    /// air; on a badly damaged last support it creaks first, still standing, and then the support
+    /// gives way by itself. A few seconds.
     /// </summary>
     public class CollapseTests
     {
         private GameObject _root;
-        private int _collapsed, _fell;
+        private int _creaks;
 
         [SetUp]
         public void SetUp()
         {
-            _collapsed = _fell = 0;
-            DestructionEvents.Collapsed += OnCollapsed;
-            DestructionEvents.Fell += OnFell;
+            _creaks = 0;
+            DestructionEvents.Creaked += OnCreaked;
         }
 
         [TearDown]
         public void TearDown()
         {
-            DestructionEvents.Collapsed -= OnCollapsed;
-            DestructionEvents.Fell -= OnFell;
+            DestructionEvents.Creaked -= OnCreaked;
             Object.Destroy(_root);
         }
 
-        private void OnCollapsed(CollapseInfo info) => _collapsed += info.Cells.Count;
-
-        private void OnFell(CollapseInfo info) => _fell += info.Cells.Count;
+        private void OnCreaked(Vector3 position) => _creaks++;
 
         [UnityTest]
-        public IEnumerator BigCollapse_CountsAtOnce_CreaksThenFalls()
+        public IEnumerator NothingLeftUnderIt_FallsAtOnce()
         {
             BuildingBlock[] blocks = Column(1 + StructureDefaults.GroanCells);
             yield return null; // the building's Start
 
-            var building = _root.GetComponent<DestructibleBuilding>();
             blocks[0].Shatter();
-            Assert.AreEqual(0, building.StandingBlockCount, "the rules count it as down");
-            Assert.AreEqual(StructureDefaults.GroanCells, _collapsed);
-            Assert.AreEqual(0, _fell);
-
-            float y = blocks[1].transform.position.y;
-            yield return new WaitForSeconds(StructureDefaults.GroanSeconds * 0.7f);
-            Assert.IsTrue(blocks[1].IsGroaning && blocks[1].IsFalling);
-            Assert.AreEqual(y, blocks[1].transform.position.y, 1e-3f, "it hangs on while it creaks");
-
-            blocks[2].Shove(Vector2.right);
-            Assert.IsFalse(blocks[2].IsGroaning, "a blast knocks a block loose early");
-
-            yield return new WaitForSeconds(StructureDefaults.GroanSeconds * 0.8f);
-            Assert.AreEqual(StructureDefaults.GroanCells, _fell);
-            Assert.IsFalse(blocks[1].IsGroaning);
-            Assert.Less(blocks[1].transform.position.y, y - 0.3f, "then it comes down");
+            Assert.AreEqual(0, _creaks);
+            for (int i = 1; i < blocks.Length; i++)
+                Assert.IsTrue(blocks[i].IsFalling, "nothing holds it, nothing hovers");
         }
 
         [UnityTest]
-        public IEnumerator FewBricks_FallAtOnce()
+        public IEnumerator BadlyDamagedSupport_CreaksStanding_ThenGivesWay()
+        {
+            BuildingBlock[] blocks = Column(1 + StructureDefaults.GroanCells);
+            yield return null;
+
+            var building = _root.GetComponent<DestructibleBuilding>();
+            float health = BlockMaterialInfo.DefaultHealth(BlockMaterial.Brick);
+            blocks[0].TakeDamage(health * 0.3f);
+            Assert.AreEqual(0, _creaks, "it still holds well enough");
+            blocks[0].TakeDamage(health * 0.3f);
+            Assert.AreEqual(1, _creaks);
+            Assert.Greater(blocks[1].Stress, 0.9f, "what it holds shakes");
+
+            yield return new WaitForSeconds(StructureDefaults.GroanSeconds * 0.7f);
+            Assert.AreEqual(blocks.Length, building.StandingBlockCount, "still standing while it creaks");
+            Assert.IsFalse(blocks[1].IsFalling);
+
+            yield return new WaitForSeconds(StructureDefaults.GroanSeconds * 0.8f);
+            Assert.AreEqual(0, building.StandingBlockCount);
+            Assert.IsTrue(blocks[1].IsFalling || blocks[1].IsRubble);
+            Assert.AreEqual(1, _creaks);
+        }
+
+        [UnityTest]
+        public IEnumerator DamagedSupportUnderLittle_Holds()
         {
             BuildingBlock[] blocks = Column(StructureDefaults.GroanCells);
             yield return null;
-            blocks[0].Shatter();
-            Assert.IsTrue(blocks[1].IsFalling);
-            Assert.IsFalse(blocks[1].IsGroaning);
+            blocks[0].TakeDamage(BlockMaterialInfo.DefaultHealth(BlockMaterial.Brick) * 0.9f);
+            yield return new WaitForSeconds(StructureDefaults.GroanSeconds * 1.5f);
+            Assert.AreEqual(0, _creaks);
+            Assert.AreEqual(blocks.Length, _root.GetComponent<DestructibleBuilding>().StandingBlockCount);
         }
 
         // Bricks on top of each other, the bottom one on the ground. No colliders: they fall freely.

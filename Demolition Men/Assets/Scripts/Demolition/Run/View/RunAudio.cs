@@ -4,8 +4,8 @@ namespace Demolition.Run
 {
     /// <summary>
     /// The sound of things breaking: a crunch per destroyed block (pitched by material, a
-    /// clang for metal), a creak while a collapse hangs on, a rumble scaled by its size as it falls and a zap when a building's
-    /// power fails. Clips are synthesised
+    /// clang for metal), a creak when a support starts to give way, a rumble per collapse scaled
+    /// by its size and a zap when a building's power fails. Clips are synthesised
     /// once (<see cref="SynthSound"/>); a small pool of 2D sources plays them.
     /// </summary>
     public sealed class RunAudio : MonoBehaviour
@@ -60,7 +60,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed += OnBlockDestroyed;
             DestructionEvents.Collapsed += OnCollapsed;
-            DestructionEvents.Fell += OnFell;
+            DestructionEvents.Creaked += OnCreaked;
             Generation.BuildingLights.PowerWentOut += OnPowerWentOut;
         }
 
@@ -68,7 +68,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed -= OnBlockDestroyed;
             DestructionEvents.Collapsed -= OnCollapsed;
-            DestructionEvents.Fell -= OnFell;
+            DestructionEvents.Creaked -= OnCreaked;
             Generation.BuildingLights.PowerWentOut -= OnPowerWentOut;
         }
 
@@ -93,15 +93,15 @@ namespace Demolition.Run
             }
         }
 
-        private void OnCollapsed(CollapseInfo info)
+        private void OnCreaked(Vector3 position)
         {
-            if (info.Groan <= 0f || _creakVoice.isPlaying)
-                return; // several parts cut loose by one blast creak as one
+            if (_creakVoice.isPlaying)
+                return; // several supports going at once creak as one
             _creakVoice.pitch = Random.Range(0.9f, 1.05f);
             _creakVoice.PlayOneShot(_creak, volume);
         }
 
-        private void OnFell(CollapseInfo info)
+        private void OnCollapsed(CollapseInfo info)
         {
             // Its own source: re-pitching a shared voice would bend a rumble still playing.
             float size = Mathf.Clamp01(info.Cells.Count / 40f);

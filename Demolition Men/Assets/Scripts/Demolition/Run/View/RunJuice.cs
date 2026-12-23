@@ -4,7 +4,7 @@ namespace Demolition.Run
 {
     /// <summary>
     /// Feel, not rules: screen shake scaled to what came down, and a few frames of
-    /// hit-stop when a big collapse starts to fall, so weak-point hits land with weight.
+    /// hit-stop when a big collapse starts, so weak-point hits land with weight.
     /// </summary>
     public sealed class RunJuice : MonoBehaviour
     {
@@ -24,14 +24,14 @@ namespace Demolition.Run
 
         private void OnEnable()
         {
-            DestructionEvents.Fell += OnFell;
+            DestructionEvents.Collapsed += OnCollapsed;
             DestructionEvents.BlockDestroyed += OnBlockDestroyed;
             Dynamite.Exploded += OnExploded;
         }
 
         private void OnDisable()
         {
-            DestructionEvents.Fell -= OnFell;
+            DestructionEvents.Collapsed -= OnCollapsed;
             DestructionEvents.BlockDestroyed -= OnBlockDestroyed;
             Dynamite.Exploded -= OnExploded;
             EndHitStop();
@@ -44,7 +44,7 @@ namespace Demolition.Run
                 EndHitStop();
         }
 
-        private void OnFell(CollapseInfo info)
+        private void OnCollapsed(CollapseInfo info)
         {
             float strength = Mathf.Clamp01(info.Cells.Count / (float)bigCollapse);
             CameraShake.Add(0.15f + strength * (maxCollapseShake - 0.15f));

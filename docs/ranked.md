@@ -12,6 +12,10 @@ server still ran version 1 then: deploy it with the build that carries version 4
 **2026-12-21:** rules version 5: buildings with their weak point up high (`roadmap.md` D29) change
 the layout of every level from Town 3 on, so a log from an older build no longer matches the
 server's level. Deploy the server with the build that carries version 5.
+**2026-12-23:** rules version 6: a block down to half its health that holds up 6 cells or more on its
+own gives way by itself within a second (`roadmap.md` D30), logged as crumble. The referee works out
+which blocks those are from its own copy of the building. Not yet checked with a real log. Deploy the
+server with the build that carries version 6.
 - **Models** (`Ranked/Model/`, EditMode tests): the run log (`RunLog`), its seal (`Seal`), the
   numbers it's checked with (`RankedRules`), the referee (`RunVerifier`), the day's pick
   (`RankedDay.Pick`), names (`PlayerName`), the server's messages (`RankedApi`).
@@ -148,9 +152,10 @@ level (a PlayMode test records and verifies them) and the closed test's (§5).
 *As built (K1):* where the device's timing can't be known exactly, the server's estimate leans
 the device's way: the action meter counts every block the player breaks (the game leaves out
 what its own action breaks) and never drains while an action plays; crumble may lack
-`CrumbleMargin` of overload. Swings are held to their clip two ways: never closer than half a
-clip apart (not for an online partner, whose hits arrive in bunches), and no more than the clip
-allows in any 2 s. The pose's legs and chest may never be inside a standing wall (glass and the
+`CrumbleMargin` of overload, and a block that gives way under what it holds `GroanMargin` of the
+damage that takes. Swings are held to their clip two ways: never closer than half a clip apart
+(not for an online partner, whose hits arrive in bunches), and no more than the clip allows in any
+2 s. The pose's legs and chest may never be inside a standing wall (glass and the
 walk-through supports aside). Every slack is a named constant in `RankedRules`.
 
 ## 5. Keeping the log hard to fake

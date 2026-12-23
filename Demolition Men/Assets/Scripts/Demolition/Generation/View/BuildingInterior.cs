@@ -73,7 +73,7 @@ namespace Demolition.Generation
             hung.Add(go);
         }
 
-        private void OnCellsRemoved(List<Vector2Int> cells, float groan)
+        private void OnCellsRemoved(List<Vector2Int> cells)
         {
             int dust = 0;
             foreach (Vector2Int cell in cells)
@@ -89,7 +89,7 @@ namespace Demolition.Generation
                         continue;
                     if (fell)
                     {
-                        StartCoroutine(Drop(go, groan));
+                        StartCoroutine(Drop(go));
                         continue;
                     }
                     if (dust++ < MaxDustPerRemoval)
@@ -99,13 +99,9 @@ namespace Demolition.Generation
             }
         }
 
-        // Down with the collapse once it has creaked, faster and fainter, then gone.
-        private IEnumerator Drop(GameObject go, float groan)
+        // Down with the collapse, faster and fainter, then gone.
+        private IEnumerator Drop(GameObject go)
         {
-            if (groan > 0f)
-                yield return new WaitForSeconds(groan);
-            if (go == null)
-                yield break;
             Transform t = go.transform;
             SpriteRenderer[] renderers = go.GetComponentsInChildren<SpriteRenderer>();
             Vector3 start = t.localPosition;

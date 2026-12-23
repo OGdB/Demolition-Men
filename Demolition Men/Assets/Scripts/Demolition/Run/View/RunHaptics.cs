@@ -54,7 +54,7 @@ namespace Demolition.Run
 
         private void OnEnable()
         {
-            DestructionEvents.Fell += OnFell;
+            DestructionEvents.Collapsed += OnCollapsed;
             Dynamite.Exploded += OnExploded;
             foreach (Hands hands in _hands)
             {
@@ -65,7 +65,7 @@ namespace Demolition.Run
 
         private void OnDisable()
         {
-            DestructionEvents.Fell -= OnFell;
+            DestructionEvents.Collapsed -= OnCollapsed;
             Dynamite.Exploded -= OnExploded;
             foreach (Hands hands in _hands)
             {
@@ -100,7 +100,7 @@ namespace Demolition.Run
                     Rest(hands);
         }
 
-        private void OnFell(CollapseInfo info)
+        private void OnCollapsed(CollapseInfo info)
         {
             foreach (Hands hands in _hands)
                 Play(hands, Haptics.Collapse(info.Cells.Count, info.Instigator == hands.Player.Index, Distance(hands, info.Position)));

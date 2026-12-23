@@ -414,7 +414,7 @@ namespace Demolition.Actions
             if (Time.time < _vestUntil)
             {
                 var block = collision.collider.GetComponentInParent<BuildingBlock>();
-                if (block != null && block.IsFalling && !block.IsGroaning)
+                if (block != null && block.IsFalling)
                 {
                     Vector2 away = (Vector2)(block.transform.position - transform.position);
                     block.Shove(away.normalized * 4f + Vector2.up * 5f);

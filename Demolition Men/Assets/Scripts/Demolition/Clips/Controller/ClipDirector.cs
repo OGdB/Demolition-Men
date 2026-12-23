@@ -154,14 +154,14 @@ namespace Demolition.Clips
 
         private void OnEnable()
         {
-            DestructionEvents.Fell += OnFell;
+            DestructionEvents.Collapsed += OnCollapsed;
             DestructionEvents.BlockDestroyed += OnBlockDestroyed;
             Dynamite.Exploded += OnExploded;
         }
 
         private void OnDisable()
         {
-            DestructionEvents.Fell -= OnFell;
+            DestructionEvents.Collapsed -= OnCollapsed;
             DestructionEvents.BlockDestroyed -= OnBlockDestroyed;
             Dynamite.Exploded -= OnExploded;
         }
@@ -571,7 +571,7 @@ namespace Demolition.Clips
             _log.events.Add(new ShotEvent { t = VideoTime, kind = kind, cells = cells, x = at.x, y = at.y });
         }
 
-        private void OnFell(CollapseInfo info) => Record("collapse", info.Cells.Count, info.Position);
+        private void OnCollapsed(CollapseInfo info) => Record("collapse", info.Cells.Count, info.Position);
 
         private void OnBlockDestroyed(BlockDestroyedInfo info) => Record("break", info.Cells, info.Position);
 

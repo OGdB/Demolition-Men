@@ -11,8 +11,9 @@ namespace Demolition.Ranked
     {
         /// <summary>4: the device's key on /start, and the stricter replay (charges, headbutts, the crane, the ground).
         /// 5: buildings with their weak point up high in the campaign (the `high` token), so every level from
-        /// Town 3 on is laid out anew.</summary>
-        public const int Version = 5;
+        /// Town 3 on is laid out anew.
+        /// 6: a badly damaged block that holds up a big part gives way by itself (StructureDefaults.GroanHealth).</summary>
+        public const int Version = 6;
 
         // ---------------- Players (Player_1.prefab: PlayerMotor, PlayerCombat; Run.prefab) ----------------
 
@@ -97,6 +98,8 @@ namespace Demolition.Ranked
         public const float FrameSlack = 0.1f;
         /// <summary>Overload a crumbling block may lack on the server (float maths differ by platform).</summary>
         public const float CrumbleMargin = 0.2f;
+        /// <summary>Share of its health a block may have over StructureDefaults.GroanHealth and still give way.</summary>
+        public const float GroanMargin = 0.01f;
         /// <summary>Seconds an action's damage may come after its strike beyond its own timing.</summary>
         public const float ActionSlack = 0.6f;
         public const float PickupReach = 2.5f;

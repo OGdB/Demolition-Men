@@ -137,7 +137,7 @@ namespace Demolition.Generation
                 Spawned?.Invoke(this);
         }
 
-        private void OnCellsRemoved(List<Vector2Int> cells, float groan)
+        private void OnCellsRemoved(List<Vector2Int> cells)
         {
             if (!Powered || cells.Count == 0)
                 return;

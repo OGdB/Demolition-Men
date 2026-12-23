@@ -199,8 +199,11 @@ namespace Demolition
                 var block = hit != null ? hit.GetComponentInParent<BuildingBlock>() : null;
                 if (block == null || !block.IsFalling)
                     continue;
+                var rb = block.GetComponent<Rigidbody2D>();
+                if (rb == null)
+                    continue;
                 Vector2 dir = ((Vector2)block.transform.position - (Vector2)transform.position).normalized;
-                block.Shove(dir * pushForce);
+                rb.AddForce(dir * pushForce, ForceMode2D.Impulse);
             }
 
             if (_anim != null && _anim.runtimeAnimatorController != null)
