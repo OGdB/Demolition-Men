@@ -382,11 +382,7 @@ until they are there `make` stops and names the missing file (`-standin` is a ve
 4 *It escalated* (22 s) opens on the tower blast, then climbs from the shack (day 1) to the tower
 (day 7). 5 *Meet the crew* (21 s) strings five actions, each cut to its payoff. 6 *Wrong spot*
 (18 s): the fail hook, HIT THE WALL? STILL STANDING. then HIT THE X. WHOLE BUILDING.; it runs beside
-1, which opens on the payoff, so the campaign shows which opening works. 7 *First game* (17 s, a
-draft, not in `ads/launch.json` until Oeds says yes): the developer's own line over a collapse, THE
-FIRST GAME / I'M PUBLISHING MYSELF. (Oeds, 2026-12-23: the first real game they publish
-themselves, not the first they ever made, so the ad never says "my first game"), then the weak point,
-co-op, gas tanks, the tower and WOULD YOU PLAY IT?; it tests the indie story against gameplay alone. Every take they use is
+1, which opens on the payoff, so the campaign shows which opening works. Every take they use is
 one the Clip Lab records.
 
 ### 3.8 What makes an install ad work (research, 2026-12-19)
