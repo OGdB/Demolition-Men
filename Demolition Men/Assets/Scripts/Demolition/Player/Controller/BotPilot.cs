@@ -29,6 +29,8 @@ namespace Demolition
     public sealed class BotPilot : MonoBehaviour
     {
         private const float StuckSeconds = 1.2f;
+        /// <summary>No way made for this long while punching a support on the move: hands down and walk on.</summary>
+        private const float SnagSeconds = 0.5f;
         /// <summary>Stuck this long (a heap it can't climb, no room to jump), it digs, backs off and
         /// takes a running jump, in turn, every <see cref="UnstickCycle"/> seconds.</summary>
         private const float DigSeconds = 3f;
@@ -329,6 +331,10 @@ namespace Demolition
             // then step back and take a running jump at it, and round again.
             bool unstickJump = false;
             float stuckFor = now - _stuckSince;
+            // A swing takes most of the push out of a step: on the corner of a floor plank, punching a
+            // support it could walk through, it hung for good. Step on first.
+            if (stuckFor > SnagSeconds && attack && move > 0.5f && block != null && block.Material == BlockMaterial.Support)
+                attack = HeapAhead(feet, !headroom);
             // On a fast street three seconds is all the lead the camera gives: with it closing in, start at once.
             float dig = Room(feet) < DigSeconds + UnstickCycle ? StuckSeconds : DigSeconds;
             if (stuckFor > dig)
@@ -386,7 +392,10 @@ namespace Demolition
         private bool PlanThrow(Vector2 feet, float now, ref float move)
         {
             if (!ThrowsDynamite || _combat.DynamiteCount == 0 || _combat.DynamiteOut || Room(feet) < ThrowRoom)
+            {
+                _runUpFrom = float.NegativeInfinity; // a run-up it no longer has the time for keeps it off the ladders
                 return false;
+            }
             BuildingBlock target = ThrowTarget(feet, out float distance);
             if (target == null)
             {
