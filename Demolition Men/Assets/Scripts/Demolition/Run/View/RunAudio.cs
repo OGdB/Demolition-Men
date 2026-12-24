@@ -4,9 +4,9 @@ namespace Demolition.Run
 {
     /// <summary>
     /// The sound of things breaking: a crunch per destroyed block (pitched by material, a
-    /// clang for metal), a rumble per collapse scaled by its size, the same crunches louder
-    /// for the background pieces that come down with it, and a zap when a building's
-    /// power fails. Clips are synthesised
+    /// clang for metal), a creak when a support starts to give way, a rumble per collapse scaled
+    /// by its size, the same crunches louder for the background pieces that come down with it,
+    /// and a zap when a building's power fails. Clips are synthesised
     /// once (<see cref="SynthSound"/>); a small pool of 2D sources plays them.
     /// </summary>
     public sealed class RunAudio : MonoBehaviour
@@ -25,8 +25,10 @@ namespace Demolition.Run
         private static AudioClip _clang;
         private static AudioClip _rumble;
         private static AudioClip _zap;
+        private static AudioClip _creak;
         private AudioSource[] _voices;
         private AudioSource _rumbleVoice;
+        private AudioSource _creakVoice;
         private float _rumbleSize;
         private int _next;
         private int _frame;
@@ -46,9 +48,12 @@ namespace Demolition.Run
                 _clang = Clip("Clang", SynthSound.Clang(0.45f, 310f, 4));
                 _rumble = Clip("Rumble", SynthSound.Rumble(1.6f, 5));
                 _zap = Clip("Zap", SynthSound.Noise(0.3f, 6, 0.95f, 0.6f, highPass: true, grain: 0.6f, decay: 5f));
+                _creak = Clip("Creak", SynthSound.Creak(StructureDefaults.GroanSeconds, 7));
             }
             _rumbleVoice = gameObject.AddComponent<AudioSource>();
             _rumbleVoice.playOnAwake = false;
+            _creakVoice = gameObject.AddComponent<AudioSource>();
+            _creakVoice.playOnAwake = false;
             _voices = new AudioSource[Voices];
             for (int i = 0; i < Voices; i++)
             {
@@ -61,6 +66,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed += OnBlockDestroyed;
             DestructionEvents.Collapsed += OnCollapsed;
+            DestructionEvents.Creaked += OnCreaked;
             Generation.BuildingLights.PowerWentOut += OnPowerWentOut;
             Generation.BackgroundPiece.Broke += OnBackgroundBroke;
         }
@@ -69,6 +75,7 @@ namespace Demolition.Run
         {
             DestructionEvents.BlockDestroyed -= OnBlockDestroyed;
             DestructionEvents.Collapsed -= OnCollapsed;
+            DestructionEvents.Creaked -= OnCreaked;
             Generation.BuildingLights.PowerWentOut -= OnPowerWentOut;
             Generation.BackgroundPiece.Broke -= OnBackgroundBroke;
         }
@@ -102,6 +109,14 @@ namespace Demolition.Run
                     Play(_crunches[Random.Range(0, 2)], Random.Range(0.8f, 1.1f), 0.8f * loudness);
                     break;
             }
+        }
+
+        private void OnCreaked(Vector3 position)
+        {
+            if (_creakVoice.isPlaying)
+                return; // several supports going at once creak as one
+            _creakVoice.pitch = Random.Range(0.9f, 1.05f);
+            _creakVoice.PlayOneShot(_creak, volume);
         }
 
         private void OnCollapsed(CollapseInfo info)

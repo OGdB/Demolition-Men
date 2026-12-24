@@ -96,6 +96,11 @@ namespace Demolition
             }
         }
 
+        /// <summary>Out of a creaking building: on (1) or back (-1), the nearer side of those with
+        /// nothing in the way; with something in both, back the way it came in.</summary>
+        public static float WayOut(float back, bool backOpen, float on, bool onOpen) =>
+            onOpen && (!backOpen || on < back) ? 1f : -1f;
+
         /// <summary>The action goes the way the player faces.</summary>
         public static bool Aimed(ActionKind kind) =>
             kind == ActionKind.Burp || kind == ActionKind.CraneDrop || kind == ActionKind.Implosion

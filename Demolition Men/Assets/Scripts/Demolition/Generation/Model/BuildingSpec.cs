@@ -198,6 +198,15 @@ namespace Demolition.Generation
         /// way in is up.</summary>
         public bool Plated => At(Vector2Int.zero)?.Kind == TileKind.Steel;
 
+        /// <summary>Built to a <see cref="BuildingArchetype.shape"/>: it stands on its <see cref="Keys"/>
+        /// up high, not on anything at street level, and a level puts a ladder up its street wall.</summary>
+        public bool High => Keys.Count > 0;
+
+        /// <summary>What a high building stands on, one block of each (its pillars): it comes down once
+        /// every one of them is gone, and stands while any one is left (<see cref="BuildingValidator"/>).
+        /// Part of <see cref="Blocks"/>, so not in <see cref="Hash"/>. Empty for any other building.</summary>
+        public List<SpecBlock> Keys { get; } = new List<SpecBlock>();
+
         /// <summary>How high the first way in above the street is, on the side players come from:
         /// the sill of the left wall's first-floor window, or the roof of a building of one storey;
         /// -1 when there is neither within <see cref="HighestWayIn"/> rows.</summary>

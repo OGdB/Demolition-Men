@@ -90,6 +90,30 @@ namespace Demolition.Tests
         }
 
         [Test]
+        public void HeldBy_IsWhatWouldFall_AndChangesNothing()
+        {
+            // Two legs under a span: either leg goes and only what's above it on no other path would fall.
+            var s = new BuildingStructure();
+            for (int y = 0; y < 3; y++)
+            {
+                s.AddCell(new Vector2Int(0, y), isAnchor: y == 0);
+                s.AddCell(new Vector2Int(2, y), isAnchor: y == 0);
+            }
+            s.AddCell(new Vector2Int(1, 2));
+            var foot = new[] { new Vector2Int(0, 0) };
+            Assert.AreEqual(0, s.HeldBy(foot).Count, "the other leg holds it all");
+
+            s.RemoveCell(new Vector2Int(2, 1));
+            int cells = s.CellCount;
+            var held = s.HeldBy(foot);
+            Assert.AreEqual(cells, s.CellCount);
+            Assert.IsTrue(s.IsAnchor(foot[0]));
+            CollectionAssert.DoesNotContain(held, foot[0]);
+            CollectionAssert.AreEquivalent(held, s.RemoveCells(foot), "what it said would fall falls");
+            Assert.AreEqual(4, held.Count);
+        }
+
+        [Test]
         public void RemoveNonexistentCell_IsNoOp()
         {
             var s = Column(2);

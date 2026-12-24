@@ -47,6 +47,41 @@ namespace Demolition
             return Normalise(data, 0.9f);
         }
 
+        /// <summary>A structure about to give: beams slipping in ever quicker jerks, each ringing
+        /// through the wood and the steel, swelling to the end.</summary>
+        public static float[] Creak(float seconds, int seed)
+        {
+            var rng = new Random(seed);
+            int n = (int)(seconds * SampleRate);
+            var data = new float[n];
+            float[] tones = { 190f, 430f, 910f };
+            var last = new float[tones.Length];
+            var before = new float[tones.Length];
+            const float Ring = 0.996f;
+            int next = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)n;
+                float slip = 0f;
+                if (i >= next)
+                {
+                    slip = 0.4f + 0.6f * (float)rng.NextDouble();
+                    next = i + (int)(SampleRate / (22f + 45f * t) * (0.6f + 0.8f * (float)rng.NextDouble()));
+                }
+                float sum = 0f;
+                for (int p = 0; p < tones.Length; p++)
+                {
+                    double w = 2.0 * Math.PI * tones[p] * (1f + 0.15f * t) / SampleRate;
+                    float now = slip + 2f * Ring * (float)Math.Cos(w) * last[p] - Ring * Ring * before[p];
+                    before[p] = last[p];
+                    last[p] = now;
+                    sum += now * (float)Math.Sin(w); // the same loudness for every tone
+                }
+                data[i] = sum * (0.4f + 0.6f * t) * Math.Min(1f, (1f - t) / 0.08f);
+            }
+            return Normalise(data, 0.8f);
+        }
+
         /// <summary>Metal hit: inharmonic decaying partials over a noise transient.</summary>
         public static float[] Clang(float seconds, float pitch, int seed)
         {

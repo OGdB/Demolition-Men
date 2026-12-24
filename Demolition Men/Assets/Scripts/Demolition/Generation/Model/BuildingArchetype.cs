@@ -57,6 +57,12 @@ namespace Demolition.Generation
         /// Needs <see cref="columnSpacing"/> and two floors. Empty: a wall like the others.</summary>
         public string shutter = "";
 
+        /// <summary>How the building stands. Empty: storeys stacked on the street, so its weak point is
+        /// at street level. <see cref="BuildingGrammar.PillarShape"/>: a ground floor that shrugs off
+        /// hits, an open storey on two pillars over it and <see cref="floors"/> storeys above that, so it
+        /// comes down once both pillars, a storey up, are gone. Needs <see cref="columnSpacing"/>.</summary>
+        public string shape = "";
+
         /// <summary>Interior support spacing in cells; 0 = no interior supports.</summary>
         public IntRange columnSpacing = new IntRange(0, 0);
         /// <summary>Chance per wall per storey of a window.</summary>
@@ -64,8 +70,9 @@ namespace Demolition.Generation
         public bool door = true;
         public float chimneyChance;
 
-        /// <summary>How many ground-level blocks may each bring down
-        /// <see cref="weakPointCascade"/> of the building.</summary>
+        /// <summary>How many ground-level blocks (above it, for a <see cref="High"/> one) may each bring
+        /// down <see cref="weakPointCascade"/> of the building. A high one's keys must bring down that
+        /// much together (<see cref="BuildingSpec.Keys"/>), so it may want none that does it alone.</summary>
         public IntRange weakPoints = new IntRange(1, 3);
         public float weakPointCascade = 0.3f;
 
@@ -101,6 +108,11 @@ namespace Demolition.Generation
         public bool IsTower => id.Contains("tower");
 
         public bool Plated => !string.IsNullOrEmpty(shutter);
+
+        /// <summary>It stands on keys up high, not on anything at the street (it has a <see cref="shape"/>):
+        /// the validator wants no weak point at street level, and levels place it only where the pacing
+        /// says `high`.</summary>
+        public bool High => !string.IsNullOrEmpty(shape);
 
         public static TileKind ParseTile(string name, TileKind fallback) =>
             Enum.TryParse(name, true, out TileKind kind) ? kind : fallback;

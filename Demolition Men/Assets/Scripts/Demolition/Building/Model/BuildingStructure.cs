@@ -180,6 +180,18 @@ namespace Demolition.Core
             return detached;
         }
 
+        /// <summary>What stands only because of these cells: every other cell that would detach if they
+        /// went. Changes nothing.</summary>
+        public List<Vector2Int> HeldBy(IReadOnlyList<Vector2Int> coords)
+        {
+            ComputeSupportedInto(_supportedScratch, coords);
+            var held = new List<Vector2Int>();
+            foreach (var cell in _cells)
+                if (!_supportedScratch.Contains(cell))
+                    held.Add(cell);
+            return held;
+        }
+
         /// <summary>All cells currently connected to an anchor (BFS over 4-neighbours).</summary>
         public HashSet<Vector2Int> ComputeSupported()
         {
@@ -383,10 +395,13 @@ namespace Demolition.Core
             return -1;
         }
 
-        private void ComputeSupportedInto(HashSet<Vector2Int> supported)
+        // Without: cells to pass over as if they were gone. They count as supported, so no caller lists them.
+        private void ComputeSupportedInto(HashSet<Vector2Int> supported, IReadOnlyList<Vector2Int> without = null)
         {
             supported.Clear();
             _bfsQueue.Clear();
+            for (int i = 0; without != null && i < without.Count; i++)
+                supported.Add(without[i]);
 
             foreach (var anchor in _anchors)
             {
