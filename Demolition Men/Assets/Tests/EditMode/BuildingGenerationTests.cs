@@ -305,7 +305,7 @@ namespace Demolition.Tests
         public void EveryTheme_HasAPlatedArchetype()
         {
             foreach (string theme in Archetypes().Select(p => Path.GetDirectoryName(Path.GetDirectoryName(p))).Distinct())
-                Assert.IsTrue(Archetypes().Any(p => p.StartsWith(theme) && Load(p).Plated), theme);
+                Assert.IsTrue(Archetypes().Any(p => Path.GetDirectoryName(Path.GetDirectoryName(p)) == theme && Load(p).Plated), theme);
         }
 
         [Test]
