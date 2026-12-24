@@ -1,0 +1,5 @@
+01-weak-point: A muscled demolition man knocks out a support column and a furnished row house flies apart into bricks and beams.
+02-tower: A tall dockside crane tower collapses onto the street.
+03-co-op: Two demolition men wreck a dockside cannery together while its walls and floors come down around them.
+04-dynamite: A stick of dynamite explodes against a neon-lit building at night and the floors above start to fall.
+05-wrecking-ball: A wrecking ball swings through the glass front of a neon arcade.

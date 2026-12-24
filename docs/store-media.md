@@ -168,10 +168,10 @@ Clip 8 is for r/gamedev, r/Unity2D and Bluesky, where how-it-works posts do well
 | Unity Recorder | `com.unity.recorder` 5.1.7 in `Packages/manifest.json` (it brings Timeline). It records the Game view at a constant frame rate and sets `Time.captureFramerate`, so a heavy collapse never drops a frame in the video, even if the editor slows down. On Linux it has no H.264: the Clip Lab records VP8 WebM at a high bitrate and, when the take ends, ffmpeg turns it into `take<n>.mp4` in the background (libx264, else the GPU's `h264_nvenc`, else `libopenh264`; `ClipLab.Status()` counts the takes still converting). The Game view's Mute Audio is switched off while a take records, or the take is silent. | Package |
 | `ShotSpec`, `ShotPlanning` | Models: a shot file, its checks (`Errors()`), its lanes, the take's event log (`ShotLog`) and the framing maths; the weak point a step walks to is `BuildingValidator.WeakPoint`. Unit-tested (`ShotTests`), including every file in `content-work/shots`. | `Scripts/Demolition/Clips/Model/` |
 | `ClipDirector` | Plays a shot in the Level scene (editor only): a temporary profile with the shot's upgrades and no music, the players placed at the building with their kit and driven through `ScriptedInputSource`s (walks go through the `BotPilot`), the camera framed, the HUD hidden, the time scale owned. Logs every collapse, break and blast at its video time to `take<n>.json`, plus any step that timed out or was still waiting when the shot ended. | `Scripts/Demolition/Clips/Controller/` |
-| `ClipLab` | Tools ▸ Demolition ▸ Clip Lab: every shot file with Preview and Record, Record all, Stop, Still (the Game view at 2x, for menus), Open media folder. Takes run one after another, each in its own play mode. For agents through the Unity MCP: `ClipLab.Record("one-hit")`, `ClipLab.Record("one-hit", 1)`, `ClipLab.RecordAll()`, `ClipLab.Preview(id)`, `ClipLab.Status()`, `ClipLab.Stop()`, `ClipLab.Still()`; `ClipLab.RecordTake(name, w, h, fps)` and `StopTake()` record whatever plays (a run by hand, online play) into `raw/<name>/`. Like a shot, a take records at a fixed step: at 1080p60 the game runs at about a quarter speed for whoever plays it (the encoder can't keep up), while 960×540 at 30 fps with `Application.targetFrameRate` about 34 keeps real time, which online play needs. Its own asmdef (`Demolition.Clips.Editor`), compiled only when the Recorder is installed. | `Assets/Editor/Clips/` |
+| `ClipLab` | Tools ▸ Demolition ▸ Clip Lab: every shot file with Preview and Record, Record all, Stop, Still (the Game view at 2x, for menus), Open media folder. Takes run one after another, each in its own play mode. For agents through the Unity MCP: `ClipLab.Record("one-hit")`, `ClipLab.Record("one-hit", 1)`, `ClipLab.RecordAll()`, `ClipLab.Preview(id)`, `ClipLab.Status()`, `ClipLab.Stop()`, `ClipLab.Still()`; `ClipLab.RecordTake(name, w, h, fps)` and `StopTake()` record whatever plays (a run by hand, online play) into `raw/<name>/`. Without the MCP, from the command line with the editor closed: `-executeMethod ClipLab.RecordCli -shots a,b [-takes n] [-preview]` records and quits the editor, exit code 1 if a take failed (§3.6). Like a shot, a take records at a fixed step: at 1080p60 the game runs at about a quarter speed for whoever plays it (the encoder can't keep up), while 960×540 at 30 fps with `Application.targetFrameRate` about 34 keeps real time, which online play needs. Its own asmdef (`Demolition.Clips.Editor`), compiled only when the Recorder is installed. | `Assets/Editor/Clips/` |
 | Game hooks | `BotPilot.StopX` / `ThrowsDynamite` / `Arrived`, `PlayerHealth.Invincible` (a shot's `invincible`), `LevelBootstrap.Players`, `RunController.IgnoreBounds`, `RunJuice.BaseTimeScale`, `ScrollCamera.PlaceScrolling` (a `run` shot at a building starts with the camera already scrolling). Nothing changes in normal play. | |
 | `ShotRunTests` | PlayMode: every shot except bot footage plays to its end without recording, and no step timed out. Run it after changing a shot or the levels, from the Test Runner window: started from a Unity MCP command (`TestRunnerApi.Execute`, 2026-10-23 on Linux) the editor hung right after the play mode domain reload. Agents can record one take of each shot instead; its log lists the same timeouts. | `Tests/PlayMode/` |
-| `tools/media/media.py` | Python, Pillow, numpy (through `tools/artpipe/brand.py`) and ffmpeg; H.264 from libx264, else `h264_nvenc`, else `libopenh264` (Fedora's ffmpeg has no x264). `crop` (9:16, 16:9, 1:1), `cut` (clips around the biggest collapses in a take's log), `contact` (a sheet of frames from every take, timeouts in red), `gif`, `store` (captioned screenshots, ads images, alt texts; refuses words Play bans), `edit` (a Short or the trailer from a cut list, text in the title's look, music laid under; a segment can crop closer with `zoom`, `x`, `y`, which the Shorts need: the square master leaves the subject small in 9:16; a `pair` puts two devices in one frame, on 16:9 top left and bottom right with the text in the free corner, on 9:16 one above the other, each whole or cropped around the action). `store` skips stills that aren't there yet. | `tools/media/` |
+| `tools/media/media.py` | Python, Pillow, numpy (through `tools/artpipe/brand.py`) and ffmpeg; H.264 from libx264, else `h264_nvenc`, else `libopenh264` (Fedora's ffmpeg has no x264). `crop` (9:16, 16:9, 1:1), `cut` (clips around the biggest collapses in a take's log), `contact` (a sheet of frames from every take, timeouts in red), `gif`, `store` (captioned screenshots, ads images, alt texts; refuses words Play bans), `edit` (a Short or the trailer from a cut list, text in the title's look, music laid under; a segment can crop closer with `zoom`, `x`, `y`, which the Shorts need: the square master leaves the subject small in 9:16; a `pair` puts two devices in one frame, on 16:9 top left and bottom right with the text in the free corner, on 9:16 one above the other, each whole or cropped around the action). `store` skips stills that aren't there yet. A segment's `texts` shows several captions in turn (`from`, `to` in seconds into it); an `image` card with a `badge` puts the store badge under the logo. `make` records the takes a cut list names that aren't on disk, then edits (§3.6). | `tools/media/` |
 | Shot files | 21: the clips of §2.1, `cities-*`, `broll-*` (whole levels with the bot) and `store-1…5` (16:9 with the HUD, stills at 3840×2160). Buildings and weak points picked from the level dump (`check.sh levels` now writes each building's `weak`: x, y, w, h, share it brings down). | `content-work/shots/` |
 | Cut lists | `short-1…8` and `short-4-online` (9:16), `gif-1…3`, `trailer.json` (16:9, store version; `trailer-draft.json` is the cut before the takes of §2.5), `store.json` (the 8 screenshots with captions and alt texts). They point at `take1` unless a pick said otherwise. | `content-work/edits/` |
 
@@ -224,6 +224,8 @@ the HUD.
 - **Events:** `collapse` (of at least `cells`), `break`, `blast`, `over` (the run ended).
 - `weakpoint` is the ground-level block whose loss brings down the most of the building,
   replayed the way `BuildingValidator` judges weak points.
+- **The painted X:** `weakMark: true` paints it on the shot's building's weak point, as the first
+  levels do (`hit-plan.md` F1). Without it every shot shows the buildings bare.
 - **Camera:** `frame` (the building and the players' start, plus `pad`, standing on the
   ground), `pan` (`from` to `to` over `seconds`, at `size`), `follow` (the front player
   plus `lead`, at `size`), `run` (the run's own camera, scrolling and out-of-bounds
@@ -300,6 +302,51 @@ It records at the screen's size (2410×1080 on the Pixel 10 Pro), and its frame 
 game's real frame rate. Android's own screen recorder (with "media sound") is the other fallback.
 
 ---
+
+### 3.6 An ad from one command (2026-12-05)
+
+An ad is a shot file per new take (`content-work/shots/`) and a cut list (`content-work/edits/`).
+Then, with the Unity editor closed:
+
+```
+python tools/media/media.py make content-work/edits/ad-concept-1-one-hit.json [--unity <editor>]
+```
+
+`make` looks for every take the cut list names (`content-work/media/raw/<shot>/take<n>.mp4`).
+Those on disk are used as they are; for the rest it starts the editor with
+`-executeMethod ClipLab.RecordCli -shots <ids> -takes <n>`, which records them through the Clip
+Lab exactly as the window does and quits the editor (no `-batchmode`: the Recorder records the
+Game view, which batch mode never draws, so it needs a desktop session and, on the laptop, the
+NVIDIA card, §4.4). It waits for the MP4s (on Linux ffmpeg converts them after the editor quits),
+warns about steps that timed out in a take's log, and runs `edit`. The editor is found through
+`--unity`, else `UNITY_EDITOR`, else the Hub's folder for the version in `ProjectVersion.txt`;
+its log goes to `content-work/media/raw/unity-<shots>.log`. To record a take again, delete it
+or point the cut list at the next take number.
+
+So an agent makes an ad by writing those two files and running one command; the bot does the
+playing (`walk`, `hit`, `bot` steps), the shot file the camera and the slow motion, the cut list
+the timing, the captions and the end card. Write the takes' `at` (`collapse`, `blast`) rather
+than seconds, so a cut list still fits after a take is recorded again.
+
+**The end card** (`image` with `badge`): `brand/logo.png` with Google's official *Get it on
+Google Play* badge under it, from <https://play.google.com/intl/en_us/badges/>, saved as
+`brand/google-play-badge.png` (not in the repository yet: `make` stops and says so). Ads may use
+the badge; the store listing video may not (`store: true` cut lists refuse FREE anyway). Add the
+Galaxy Store badge the same way once the game is there.
+
+**Concept 1, One hit** (the first of five ad concepts, 2026-12-05): `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
+`edits/ad-concept-1-one-hit.json`: the X hit and the collapse at 0.3× with ONE HIT. then WHOLE
+BUILDING., the rowhouse falling, the town tower with FIND THE WEAK POINT, the end card with FREE
+ON GOOGLE PLAY; 15 s, 1080×1920. The other two buildings use the takes already on disk.
+
+**Concepts 2 to 5** (`edits/ad-concept-2…5-*.json`) use takes the Clip Lab already records:
+2 (*Where would you hit it?*, 20 s) freezes the first frame of `wrecking-ball` and
+`fall-port-02-office` for 3 s under lettered rings (`marks`; put C on the real weak point after
+looking at a still, the positions in the file are first guesses); 4 (*It escalated quickly*,
+25 s) climbs from the shack to the tower; 5 (*Meet the crew*, 25 s) strings five actions with the
+music low. 3 (*Two phones*) needs takes made by hand: two phones online recorded with
+`adb shell screenrecord` (§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on
+the phones as `hands.mp4`; until they are there `make` stops and names the missing file.
 
 ## 4. Session plan, 2026-10-23
 
