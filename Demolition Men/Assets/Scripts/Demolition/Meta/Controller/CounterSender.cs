@@ -65,8 +65,9 @@ namespace Demolition.Meta
 
         private static void Post(CountEvent count) => Send(Url, JsonUtility.ToJson(count));
 
-        /// <summary>Posts <paramref name="json"/> to <paramref name="url"/>, fire and forget (the counters, <see cref="ErrorReporter"/>).</summary>
-        internal static void Send(string url, string json)
+        /// <summary>Posts <paramref name="json"/> to <paramref name="url"/>, fire and forget (the counters, <see cref="ErrorReporter"/>),
+        /// or with <paramref name="done"/> hearing whether the server took it (<see cref="FeedbackView"/>).</summary>
+        internal static void Send(string url, string json, Action<bool> done = null)
         {
             try
             {
@@ -76,10 +77,16 @@ namespace Demolition.Meta
                     timeout = TimeoutSeconds,
                 };
                 request.SetRequestHeader("Content-Type", "application/json");
-                request.SendWebRequest().completed += _ => request.Dispose();
+                request.SendWebRequest().completed += _ =>
+                {
+                    bool taken = request.result == UnityWebRequest.Result.Success;
+                    request.Dispose();
+                    done?.Invoke(taken);
+                };
             }
             catch (Exception) // a bad address: a count or a report is never worth an error in the game
             {
+                done?.Invoke(false);
             }
         }
     }

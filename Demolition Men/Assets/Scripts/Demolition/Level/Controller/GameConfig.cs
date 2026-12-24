@@ -58,6 +58,8 @@ namespace Demolition.Levels
         public string countersUrl = "";
         [Tooltip("Where C# exceptions are reported (Meta/Controller/ErrorReporter): the relay's /error, https://<relay>/error. Empty = nothing is reported.")]
         public string errorsUrl = "";
+        [Tooltip("Where players' feedback goes (Meta/View/FeedbackView): the relay's /feedback, https://<relay>/feedback. Empty = no FEEDBACK buttons.")]
+        public string feedbackUrl = "https://relay.oeds.space/feedback";
 
         [Header("Online")]
         [Tooltip("The co-op relay (server/relay). ws://localhost:5080/ws for one run with dotnet run.")]
