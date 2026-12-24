@@ -6,8 +6,8 @@ namespace Demolition.Generation
     /// <summary>
     /// A ladder of a generated building (<see cref="SpecLadder"/>): a trigger a player climbs in
     /// by holding up (<see cref="PlayerMotor"/>), drawn rung by rung behind the blocks. Not a
-    /// block: nothing hits it and it holds nothing up. It goes when the block cell it is fixed
-    /// to leaves the structure.
+    /// block: nothing hits it and it holds nothing up. When the block cell it is fixed to
+    /// leaves the structure it comes down rung by rung (<see cref="BackgroundPiece"/>).
     /// </summary>
     public sealed class Ladder : MonoBehaviour
     {
@@ -17,7 +17,6 @@ namespace Demolition.Generation
         private const int SortingOrder = -1;
         /// <summary>Before the back wall and its props, which share its sorting order.</summary>
         private const float Forward = -0.02f;
-        private static readonly Color Dust = new Color(0.45f, 0.42f, 0.4f);
 
         private DestructibleBuilding _building;
         private Vector2Int _host;
@@ -63,7 +62,12 @@ namespace Demolition.Generation
         {
             if (!cells.Contains(_host))
                 return;
-            Particles.Burst(transform.position + Vector3.up * (Top - transform.position.y) * 0.5f, Dust, 8, 2f, 0.12f, 0.5f);
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform rung = transform.GetChild(i);
+                rung.SetParent(_building.transform, true);
+                BackgroundPiece.Drop(rung.gameObject, BlockMaterial.Metal);
+            }
             Destroy(gameObject);
         }
     }

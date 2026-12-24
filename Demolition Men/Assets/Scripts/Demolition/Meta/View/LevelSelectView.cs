@@ -13,7 +13,7 @@ namespace Demolition.Meta
     /// <summary>
     /// The job board between the menu and a run: one column per theme with its levels
     /// (best stars and score, job-sheet objectives done, locked until the previous level is
-    /// finished), plus the training yard, the daily challenge, the skill shop and the settings.
+    /// finished), plus the training yard, the daily challenge, the skill shop, the settings and FEEDBACK.
     /// The job sheet of the level under the pointer or the selection shows below them. Built in code.
     /// </summary>
     public sealed class LevelSelectView : MonoBehaviour
@@ -58,7 +58,7 @@ namespace Demolition.Meta
 
         private void Update()
         {
-            if (SettingsView.IsOpen || ShopView.IsOpen || RankedView.IsOpen)
+            if (SettingsView.IsOpen || ShopView.IsOpen || RankedView.IsOpen || FeedbackView.IsOpen)
                 return;
             bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
             foreach (Gamepad pad in Gamepad.all)
@@ -91,6 +91,7 @@ namespace Demolition.Meta
             UiFactory.Title(safe, "PICK A JOB", new Vector2(0.5f, 1f), new Vector2(0f, -44f), 80f, 1000f);
             _cash = UiFactory.Text(safe, "Cash", Vector2.one, new Vector2(-40f, -56f), 44f, TextAlignmentOptions.Right, new Vector2(600f, 60f), outlined: true);
             _cash.color = UiFactory.Gold;
+            FeedbackView.Corner(safe, transform, Feedback.Levels);
 
             IReadOnlyList<CampaignLevel> campaign = config != null ? config.Campaign : new List<CampaignLevel>();
             var themes = new List<LevelTheme>();

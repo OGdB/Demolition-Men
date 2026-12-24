@@ -44,13 +44,14 @@ namespace Demolition.Tests
         [Test]
         public void Shot_ErrorsNameWhatIsWrong()
         {
-            ShotSpec shot = ShotSpec.FromJson(@"{ ""id"": ""bad"", ""level"": ""town-01"", ""width"": 1081, ""actions"": [""boer"", ""nope""],
+            ShotSpec shot = ShotSpec.FromJson(@"{ ""id"": ""bad"", ""level"": ""town-01"", ""width"": 1081, ""weakMark"": true, ""actions"": [""boer"", ""nope""],
                 ""steps"": [ { ""p"": 2, ""do"": ""hit"" }, { ""p"": 1, ""do"": ""slowmo"" }, { ""p"": 1, ""do"": ""walk"", ""to"": ""weakpoint"" } ] }");
             List<string> errors = shot.Errors();
             Assert.IsTrue(errors.Any(e => e.Contains("1081")), "odd frame size");
             Assert.IsTrue(errors.Any(e => e.Contains("lane 2")), "player 2 in a solo shot");
             Assert.IsTrue(errors.Any(e => e.Contains("not a player step")), "slowmo in a player lane");
             Assert.IsTrue(errors.Any(e => e.Contains("needs a building")), "weakpoint without a building");
+            Assert.IsTrue(errors.Any(e => e.Contains("weakMark needs a building")), "an X with no building to paint");
             Assert.IsTrue(errors.Any(e => e.Contains("no director step")), "a shot that never ends");
             Assert.IsTrue(errors.Any(e => e.Contains("'nope'")), "an action that doesn't exist");
             Assert.IsFalse(errors.Any(e => e.Contains("'boer'")), "the burp is one");

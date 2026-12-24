@@ -1,0 +1,79 @@
+{
+  "out": "content-work/media/edits/ad-concept-1-one-hit.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 60,
+  "logo": "brand/logo.png",
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.3,
+  "segments": [
+    {
+      "file": "content-work/media/raw/ad-one-hit/take1.mp4",
+      "at": "collapse",
+      "before": 0.7,
+      "after": 1.9,
+      "texts": [
+        {
+          "text": "ONE HIT.",
+          "to": 0.7
+        },
+        {
+          "text": "WHOLE BUILDING.",
+          "from": 0.7
+        }
+      ],
+      "zoom": 1.6,
+      "x": 0.58,
+      "y": 0.5
+    },
+    {
+      "file": "content-work/media/raw/fall-town-02-rowhouse/take1.mp4",
+      "at": "collapse",
+      "before": 0.4,
+      "after": 1.9,
+      "text": "FIND THE WEAK POINT",
+      "zoom": 1.4,
+      "x": 0.56,
+      "y": 0.52
+    },
+    {
+      "file": "content-work/media/raw/fall-town-04-tower/take1.mp4",
+      "at": "collapse",
+      "before": 1.0,
+      "after": 2.4,
+      "text": "ADD DYNAMITE"
+    },
+    {
+      "file": "content-work/media/raw/fall-neon-01-club/take1.mp4",
+      "at": "collapse",
+      "before": 0.4,
+      "after": 2.0,
+      "text": "LEVEL 3 CITIES",
+      "zoom": 1.2
+    },
+    {
+      "file": "content-work/media/raw/fall-town-03-tower/take1.mp4",
+      "at": "collapse",
+      "before": 0.5,
+      "after": 3.0,
+      "text": "BRING IT ALL DOWN"
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 3.0,
+      "texts": [
+        {
+          "text": "CAN YOU FIND IT?",
+          "to": 1.5
+        },
+        {
+          "text": "PLAY FREE NOW",
+          "from": 1.5
+        }
+      ]
+    }
+  ]
+}

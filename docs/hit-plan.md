@@ -167,7 +167,8 @@ Everything is blocked by the name check, because the handles depend on it. Do th
   store video and the ad creatives.
 - Three hooks to add to the eight in `store-media.md` §2.4:
   1. **WHERE WOULD YOU HIT IT?** One second of an intact building with spots A, B and C
-     marked, then the hit and the collapse. People argue in the comments.
+     marked, all on the ground storey (the weak point always is), then the hit and the
+     collapse. People argue in the comments.
   2. **SEND A LINK. YOUR FRIEND IS IN.** A phone and a browser side by side, ten seconds.
   3. **TODAY'S STREET: 82%. BEAT IT.** A daily series: the day's level at three times speed,
      the score, the link.

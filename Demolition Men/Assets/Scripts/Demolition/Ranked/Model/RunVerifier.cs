@@ -46,7 +46,7 @@ namespace Demolition.Ranked
             public BuildingStructure Structure;
             public Dictionary<Vector2Int, CellStress> Baseline;
             public readonly Dictionary<Vector2Int, Block> Cells = new Dictionary<Vector2Int, Block>();
-            /// <summary>Standing blocks overloaded enough to crumble, by their worst cell's overload past baseline.</summary>
+            /// <summary>Standing blocks that give way, by the most health they may lose per second.</summary>
             public readonly Dictionary<Block, float> Crumbling = new Dictionary<Block, float>();
             public Dictionary<Block, float> TickCrumbling = new Dictionary<Block, float>();
             public readonly HashSet<Block> TickHit = new HashSet<Block>();
@@ -60,7 +60,7 @@ namespace Demolition.Ranked
         {
             public SpecBlock Spec;
             public Site Site;
-            public float Health;
+            public float Health, MaxHealth;
             public bool Standing = true, Credited, Explosive;
             public int Instigator = -1;
             public float X0, Y0, X1, Y1;
@@ -206,11 +206,14 @@ namespace Demolition.Ranked
                 foreach (SpecBlock spec in placement.Spec.Blocks)
                 {
                     float health = TileKinds.Health(spec.Kind);
+                    if (health <= 0f)
+                        health = BlockMaterialInfo.DefaultHealth(spec.Material);
                     var block = new Block
                     {
                         Spec = spec,
                         Site = site,
-                        Health = health > 0f ? health : BlockMaterialInfo.DefaultHealth(spec.Material),
+                        Health = health,
+                        MaxHealth = health,
                         Explosive = TileKinds.Explosive(spec.Kind),
                         X0 = placement.X + spec.Rect.x,
                         Y0 = placement.GroundY + spec.Rect.y,
@@ -281,6 +284,15 @@ namespace Demolition.Ranked
             Restress(site, time);
         }
 
+        // As DestructibleBuilding.Groans: too damaged for all it holds up.
+        private static bool Groans(Block block) =>
+            block.Health <= (StructureDefaults.GroanHealth + RankedRules.GroanMargin) * block.MaxHealth
+            && block.Site.Structure.HeldBy(new List<Vector2Int>(block.Spec.Cells())).Count >= StructureDefaults.GroanCells;
+
+        // The device takes the health the block had when it started; this is the most that can be.
+        private static float GroanRate(Block block) =>
+            (StructureDefaults.GroanHealth + RankedRules.GroanMargin) * block.MaxHealth / StructureDefaults.GroanSeconds;
+
         // As DestructibleBuilding.RefreshStressVisuals: which standing blocks crumble now.
         private static void Restress(Site site, float time)
         {
@@ -292,11 +304,13 @@ namespace Demolition.Ranked
                 float over = stress.TryGetValue(kv.Key, out CellStress cs) ? cs.Overload : 0f;
                 if (site.Baseline.TryGetValue(kv.Key, out CellStress baseline))
                     over = Mathf.Max(0f, over - baseline.Overload);
-                if (over <= StructureDefaults.OverloadTolerance - RankedRules.CrumbleMargin)
-                    continue;
-                if (!site.Crumbling.TryGetValue(kv.Value, out float worst) || over > worst)
-                    site.Crumbling[kv.Value] = over;
+                float rate = (over - StructureDefaults.OverloadTolerance + RankedRules.CrumbleMargin) * StructureDefaults.CrumbleDamageRate;
+                if (rate > 0f && (!site.Crumbling.TryGetValue(kv.Value, out float worst) || rate > worst))
+                    site.Crumbling[kv.Value] = rate;
             }
+            foreach (Block block in new HashSet<Block>(site.Cells.Values))
+                if (Groans(block))
+                    site.Crumbling[block] = Mathf.Max(GroanRate(block), site.Crumbling.TryGetValue(block, out float rate) ? rate : 0f);
             if (site.Crumbling.Count == 0)
             {
                 if (was)
@@ -444,6 +458,8 @@ namespace Demolition.Ranked
                 return No(broke ? "a block broke in the replay, not on the device" : "a block broke on the device, not in the replay");
             if (broke)
                 Break(block, e.Time);
+            else if (!(site.Crumbling.TryGetValue(block, out float rate) && rate >= GroanRate(block)) && Groans(block))
+                Restress(site, e.Time); // as DestructibleBuilding.OnBlockDamaged
             return true;
         }
 
@@ -723,12 +739,11 @@ namespace Demolition.Ranked
             }
             if (!site.TickHit.Add(block))
                 return No("a crumble tick that hit a block twice");
-            if (!site.TickCrumbling.TryGetValue(block, out float over))
-                return No("crumble on a block that isn't overloaded");
-            float excess = over - StructureDefaults.OverloadTolerance + RankedRules.CrumbleMargin;
+            if (!site.TickCrumbling.TryGetValue(block, out float rate))
+                return No("crumble on a block that isn't giving way");
             // The device's timer may have run a frame longer than the log's clock says.
             float elapsed = site.TickElapsed + RankedRules.FrameSlack;
-            float allowed = excess * StructureDefaults.CrumbleDamageRate * elapsed * 1.05f + 0.01f;
+            float allowed = rate * elapsed * 1.05f + 0.01f;
             return e.Amount <= allowed || No($"crumbling too fast ({e.Amount:0.0} of {allowed:0.0})");
         }
 

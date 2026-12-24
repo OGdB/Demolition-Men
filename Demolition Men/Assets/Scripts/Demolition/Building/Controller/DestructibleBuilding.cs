@@ -96,14 +96,22 @@ namespace Demolition
         // player or allowed to crumble a support, so pristine buildings are stable.
         private Dictionary<Vector2Int, CellStress> _baseline;
 
-        // Blocks currently overloaded past their baseline by more than the tolerance,
-        // with that beyond-baseline overload. Rebuilt on every destruction event;
-        // drained by the crumble tick in Update.
+        // Blocks giving way, with the health they lose per second: overloaded past their
+        // baseline by more than the tolerance, or groaning (below). Rebuilt on every
+        // destruction event; drained by the crumble tick in Update.
         private readonly Dictionary<BuildingBlock, float> _crumbling =
             new Dictionary<BuildingBlock, float>();
         private readonly List<KeyValuePair<BuildingBlock, float>> _crumbleScratch =
             new List<KeyValuePair<BuildingBlock, float>>();
         private float _crumbleTimer;
+
+        // Badly damaged blocks that hold up a big part on their own (StructureDefaults.GroanHealth),
+        // with the health they lose per second: the health they had when it started over GroanSeconds.
+        private Dictionary<BuildingBlock, float> _groaning = new Dictionary<BuildingBlock, float>();
+        // What stands on them, still standing: it leans, shakes and sheds dust.
+        private readonly List<BuildingBlock> _heldByGroaning = new List<BuildingBlock>();
+        private const float GroanPuffsPerSecond = 25f;
+        private static readonly Color GroanDust = new Color(0.75f, 0.7f, 0.6f, 0.8f);
 
         // Player who last destroyed a block here. Gets the credit when a block dies with
         // no instigator of its own (overload crumble).
@@ -242,6 +250,13 @@ namespace Demolition
 
         private void Update()
         {
+            if (_heldByGroaning.Count > 0 && Random.value < GroanPuffsPerSecond * Time.deltaTime)
+            {
+                BuildingBlock block = _heldByGroaning[Random.Range(0, _heldByGroaning.Count)];
+                if (block != null)
+                    Particles.Burst(block.transform.position + Vector3.down * 0.5f, GroanDust, 5, 1.5f, 0.14f, 0.8f);
+            }
+
             // Online, overload crumble is the host's damage like any other.
             if (_crumbling.Count == 0 || NetRole.IsClient)
             {
@@ -265,9 +280,7 @@ namespace Demolition
                 BuildingBlock block = _crumbleScratch[i].Key;
                 if (block == null || block.IsFalling || block.IsRubble)
                     continue;
-                float excess = _crumbleScratch[i].Value - overloadTolerance;
-                if (excess > 0f)
-                    block.TakeDamage(excess * crumbleDamageRate * elapsed, -1, Ranked.HitCause.Crumble);
+                block.TakeDamage(_crumbleScratch[i].Value * elapsed, -1, Ranked.HitCause.Crumble);
             }
         }
 
@@ -546,6 +559,20 @@ namespace Demolition
 
         // ---------------- Destruction ----------------
 
+        /// <summary>Called by a standing <see cref="BuildingBlock"/> that lost health and is still there.</summary>
+        internal void OnBlockDamaged(BuildingBlock block)
+        {
+            if (!_groaning.ContainsKey(block) && Groans(block, out _))
+                RefreshStressVisuals();
+        }
+
+        // Too far gone for all it holds up. The ranked server judges the same (RunVerifier.Groans).
+        private bool Groans(BuildingBlock block, out List<Vector2Int> held)
+        {
+            held = block.HealthFraction <= StructureDefaults.GroanHealth ? _structure.HeldBy(block.Coords) : null;
+            return held != null && held.Count >= StructureDefaults.GroanCells;
+        }
+
         /// <summary>Called by a <see cref="BuildingBlock"/> when its health reaches zero.</summary>
         public void OnBlockDestroyed(BuildingBlock block)
         {
@@ -660,10 +687,10 @@ namespace Demolition
 
         /// <summary>
         /// Recompute per-cell stress, push lean/sag targets to the surviving blocks, and
-        /// collect which supports are now overloaded past their baseline enough to
-        /// crumble. A multi-cell block shows its worst cell's stress. Fully deterministic
-        /// from the structure state, so networked clients can run it locally with no
-        /// extra sync.
+        /// collect which supports now give way: overloaded past their baseline, or too
+        /// damaged for what they hold. A multi-cell block shows its worst cell's stress.
+        /// Fully deterministic from the structure state and the blocks' health, so networked
+        /// clients can run it locally with no extra sync.
         /// </summary>
         private void RefreshStressVisuals()
         {
@@ -701,21 +728,62 @@ namespace Demolition
                 worst[kv.Value] = current;
             }
 
+            var before = new HashSet<BuildingBlock>(_crumbling.Keys);
+            Dictionary<BuildingBlock, float> groaned = _groaning;
+            _groaning = new Dictionary<BuildingBlock, float>();
+            _heldByGroaning.Clear();
             _crumbling.Clear();
+            BuildingBlock creaks = null;
             foreach (var kv in worst)
             {
-                if (kv.Value.Overload > overloadTolerance)
-                    _crumbling[kv.Key] = kv.Value.Overload;
-
-                kv.Key.SetStress(kv.Value.Stress, kv.Value.Lean, kv.Value.Drift, kv.Value.Overload);
-
-                // Background riders mirror their host so a wall and its dressing
-                // lean as one.
-                if (_riders.TryGetValue(kv.Key, out var riderList))
-                    for (int i = 0; i < riderList.Count; i++)
-                        if (riderList[i] != null)
-                            riderList[i].SetStress(kv.Value.Stress, kv.Value.Lean, kv.Value.Drift, kv.Value.Overload);
+                BuildingBlock block = kv.Key;
+                ShowStress(block, kv.Value.Stress, kv.Value.Lean, kv.Value.Drift, kv.Value.Overload);
+                float rate = Mathf.Max(0f, kv.Value.Overload - overloadTolerance) * crumbleDamageRate;
+                bool creaking = before.Contains(block);
+                if (Groans(block, out List<Vector2Int> held))
+                {
+                    if (!groaned.TryGetValue(block, out float groan))
+                    {
+                        groan = block.Health / StructureDefaults.GroanSeconds;
+                        creaking = false;
+                    }
+                    _groaning[block] = groan;
+                    rate = Mathf.Max(rate, groan);
+                    foreach (Vector2Int cell in held)
+                        if (_blocks.TryGetValue(cell, out BuildingBlock on) && !_heldByGroaning.Contains(on))
+                            _heldByGroaning.Add(on);
+                }
+                if (rate <= 0f)
+                    continue;
+                _crumbling[block] = rate;
+                if (!creaking)
+                    creaks = block;
             }
+
+            // Over the stress of the loop above, whatever order it went in: what they hold tips away from them.
+            foreach (BuildingBlock block in _groaning.Keys)
+            {
+                float side = 0f;
+                foreach (BuildingBlock held in _heldByGroaning)
+                    side += held.transform.position.x - block.transform.position.x;
+                side = side < 0f ? -1f : 1f;
+                ShowStress(block, 1f, -side * 0.4f, 0f, 2f);
+                foreach (BuildingBlock held in _heldByGroaning)
+                    ShowStress(held, 1f, -side * 0.4f, side * 0.6f, 1f);
+            }
+
+            if (creaks != null)
+                DestructionEvents.RaiseCreaked(creaks.transform.position);
+        }
+
+        // Background riders mirror their host so a wall and its dressing lean as one.
+        private void ShowStress(BuildingBlock block, float stress, float lean, float drift, float overload)
+        {
+            block.SetStress(stress, lean, drift, overload);
+            if (_riders.TryGetValue(block, out var riderList))
+                for (int i = 0; i < riderList.Count; i++)
+                    if (riderList[i] != null)
+                        riderList[i].SetStress(stress, lean, drift, overload);
         }
     }
 }

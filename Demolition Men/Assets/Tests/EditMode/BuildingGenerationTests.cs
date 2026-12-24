@@ -18,6 +18,9 @@ namespace Demolition.Tests
 
         private static BuildingArchetype Load(string path) => BuildingArchetype.FromJson(File.ReadAllText(path));
 
+        // Its theme's folder, spelled the same whichever slashes the path came with (Windows mixes them).
+        private static string ThemeOf(string path) => Path.GetDirectoryName(Path.GetDirectoryName(path));
+
         [Test]
         public void Interior_FillsOpenAndSeeThroughCells_HungFromTheCeiling()
         {
@@ -304,8 +307,8 @@ namespace Demolition.Tests
         [Test]
         public void EveryTheme_HasAPlatedArchetype()
         {
-            foreach (string theme in Archetypes().Select(p => Path.GetDirectoryName(Path.GetDirectoryName(p))).Distinct())
-                Assert.IsTrue(Archetypes().Any(p => p.StartsWith(theme) && Load(p).Plated), theme);
+            foreach (string theme in Archetypes().Select(ThemeOf).Distinct())
+                Assert.IsTrue(Archetypes().Any(p => ThemeOf(p) == theme && Load(p).Plated), theme);
         }
 
         [Test]
@@ -329,6 +332,68 @@ namespace Demolition.Tests
                     Assert.AreEqual(TileKind.Steel, spec.At(new Vector2Int(0, y)).Kind, $"{spec.Name}: row {y} of the front");
                 Assert.AreEqual(TileKind.Glass, spec.At(new Vector2Int(0, sill)).Kind, $"{spec.Name}: the window over the shutter");
                 Assert.AreEqual(TileKind.Door, spec.At(new Vector2Int(spec.Width - 1, 0)).Kind, $"{spec.Name}: the way out, in the far wall");
+                Assert.IsTrue(spec.AddStreetLadder() && spec.Ladders.Last().Top == sill, spec.Name);
+            }
+        }
+
+        // ---------------- Background pieces ----------------
+
+        [Test]
+        public void SpriteSlices_CoverTheWholePicture_InBlocksOfAboutACell()
+        {
+            Assert.AreEqual(1, SpriteSlices.Cut(25, 25, 25f).Count, "a wall piece is a block already");
+            Assert.AreEqual(1, SpriteSlices.Cut(6, 3, 25f).Count, "nor is something tiny cut");
+            List<RectInt> blocks = SpriteSlices.Cut(77, 49, 25f);
+            Assert.AreEqual(6, blocks.Count, "three by two");
+            Assert.AreEqual(77 * 49, blocks.Sum(b => b.width * b.height), "no pixel lost");
+            for (int a = 0; a < blocks.Count; a++)
+                for (int b = a + 1; b < blocks.Count; b++)
+                    Assert.IsFalse(blocks[a].Overlaps(blocks[b]));
+        }
+
+        // ---------------- Weak point up high ----------------
+
+        [Test]
+        public void EveryTheme_HasAHighArchetype()
+        {
+            foreach (string theme in Archetypes().Select(ThemeOf).Distinct())
+                Assert.IsTrue(Archetypes().Any(p => ThemeOf(p) == theme && Load(p).High), theme);
+        }
+
+        [Test]
+        public void HighBuilding_ShrugsOffStreetHits_AndFallsOnceBothPillarsGo([ValueSource(nameof(Archetypes))] string path)
+        {
+            BuildingArchetype archetype = Load(path);
+            if (!archetype.High)
+            {
+                Assert.IsFalse(BuildingGrammar.GenerateValid(archetype, 1, out _).High);
+                return;
+            }
+            Assert.AreEqual(BuildingGrammar.PillarShape, archetype.shape, "the only shape so far");
+            for (int seed = 0; seed < 100; seed++)
+            {
+                BuildingSpec spec = BuildingGrammar.GenerateValid(archetype, seed, out BuildingReport report);
+                Assert.IsTrue(spec.High && report.MeetsTargets, $"{spec.Name}: {report}");
+                Assert.AreEqual(0, report.StreetWeakPoints, $"{spec.Name}: a hit in the street brings it down");
+                Assert.AreEqual(0, report.WeakPoints.Count, $"{spec.Name}: one hit up high brings it down");
+                Assert.GreaterOrEqual(report.KeysCascade, archetype.weakPointCascade, $"{spec.Name}: both pillars gone");
+
+                SpecBlock weak = BuildingValidator.WeakPoint(spec, out float cascade);
+                Assert.AreSame(spec.Keys[0], weak, spec.Name);
+                Assert.AreEqual(report.KeysCascade, cascade, 1e-6f, spec.Name);
+
+                // The ladder up the street wall leads to a window of the open storey, where the two
+                // pillars and no support stand, one in each half, apart.
+                int sill = spec.WayIn();
+                Assert.That(sill, Is.InRange(5, BuildingSpec.HighestWayIn), $"{spec.Name}: nothing to climb to");
+                Assert.AreEqual(TileKind.Glass, spec.At(new Vector2Int(0, sill))?.Kind, $"{spec.Name}: the ladder's top");
+                CollectionAssert.AreEqual(spec.Keys, spec.Blocks.Where(b => b.Rect.yMin == sill && b.Rect.xMin > 0 && b.Rect.xMax < spec.Width),
+                    $"{spec.Name}: the open storey holds the two pillars");
+                Assert.AreEqual(2, spec.Keys.Count, spec.Name);
+                Assert.Less(spec.Keys[0].Rect.xMin * 2, spec.Width - 1, $"{spec.Name}: the first pillar in the left half");
+                Assert.Greater(spec.Keys[1].Rect.xMin * 2, spec.Width - 1, $"{spec.Name}: the second in the right half");
+                Assert.GreaterOrEqual(spec.Keys[1].Rect.xMin - spec.Keys[0].Rect.xMin, 2, $"{spec.Name}: pillars side by side");
+                Assert.IsFalse(spec.Blocks.Any(b => b.Kind == TileKind.Support && b.Rect.yMin == sill), $"{spec.Name}: a support in the open storey");
                 Assert.IsTrue(spec.AddStreetLadder() && spec.Ladders.Last().Top == sill, spec.Name);
             }
         }

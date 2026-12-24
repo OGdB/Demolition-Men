@@ -79,6 +79,9 @@ Rules for the paid part:
 - **Spend only once the listing converts.** Wait until 25–30% or more of listing visitors
   install (Play Console ▸ Store performance). Ads to a weak listing burn the money.
 - **Use proven creatives.** The clips that did best for free become the ads.
+- **Build ads the way the evidence says works** (`store-media.md` §3.8): play in the first
+  2-3 s, fast cuts, text from the first second, the game's name on screen throughout, a fail
+  or challenge hook beside the satisfying one, PLAY FREE NOW at the end.
 - **Look for a new-advertiser credit** in Google Ads before spending. Many countries get one;
   the terms vary.
 - **Expect seeding, not scale.** A few hundred euros buys a few hundred extra installs, which

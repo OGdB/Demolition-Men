@@ -312,8 +312,8 @@ namespace Demolition.Tests
                 foreach (BuildingPlacement b in layout.Buildings)
                 {
                     SpecLadder street = b.Spec.Ladders.FirstOrDefault(l => l.X < 0);
-                    if (b.Spec.Plated)
-                        Assert.IsNotNull(street, $"{spec.id}: {b.Spec.Name} at {b.X} is plated and has no ladder");
+                    if (b.Spec.Plated || b.Spec.High)
+                        Assert.IsNotNull(street, $"{spec.id}: {b.Spec.Name} at {b.X} is plated or high and has no ladder");
                     if (street == null)
                         continue;
                     Assert.IsFalse(b.IsProp || b.IsGate, $"{spec.id}: a ladder up {b.Spec.Name}");
@@ -323,6 +323,36 @@ namespace Demolition.Tests
                         $"{spec.id}: {b.Spec.Name}'s ladder is inside something");
                 }
             }
+        }
+
+        // The first two levels teach the hit at the foot of the wall; from the third on, each has
+        // a building whose weak point is up high, where its pacing says `high`.
+        [Test]
+        public void HighBuildings_StandWhereThePacingSays_FromTheThirdLevelOn([ValueSource(nameof(Levels))] string path)
+        {
+            LevelSpec spec = Load(path);
+            LevelLayout layout = LevelGrammar.Generate(spec, ArchetypesFor(path));
+            int high = layout.Buildings.Count(b => b.Spec.High);
+            Assert.AreEqual(spec.pacing.Count(t => t == "high"), high, spec.id);
+            Assert.AreEqual(spec.id == "town-01" || spec.id == "town-02", high == 0, spec.id);
+            foreach (BuildingPlacement b in layout.Buildings.Where(b => b.Spec.High))
+                Assert.AreEqual(SegmentKind.High, layout.Segments[b.Segment].Kind, $"{spec.id}: {b.Spec.Name}");
+        }
+
+        // A `high` token takes nothing from the level around it, as `plated` doesn't: the other
+        // buildings are the ones the level had without it (the street props may move).
+        [Test]
+        public void HighToken_KeepsEveryOtherBuilding([ValueSource(nameof(Levels))] string path)
+        {
+            LevelSpec spec = Load(path);
+            if (!spec.pacing.Contains("high"))
+                return;
+            LevelSpec without = Load(path);
+            without.pacing = spec.pacing.Where(t => t != "high").ToArray();
+            string Others(LevelLayout layout) => string.Join(", ", layout.Buildings
+                .Where(b => !b.IsProp && !b.Spec.High).Select(b => $"{b.Spec.Archetype} #{b.Spec.Seed}"));
+            Assert.AreEqual(Others(LevelGrammar.Generate(without, ArchetypesFor(path))),
+                Others(LevelGrammar.Generate(spec, ArchetypesFor(path))), spec.id);
         }
 
         [Test]

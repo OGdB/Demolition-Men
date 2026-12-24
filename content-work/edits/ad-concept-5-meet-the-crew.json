@@ -1,0 +1,83 @@
+{
+  "out": "content-work/media/edits/ad-concept-5-meet-the-crew.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 60,
+  "logo": "brand/logo.png",
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.3,
+  "segments": [
+    {
+      "file": "content-work/media/raw/action-boer/take1.mp4",
+      "at": "collapse",
+      "before": 1.6,
+      "after": 1.1,
+      "zoom": 1.25,
+      "x": 0.5,
+      "y": 0.52,
+      "texts": [
+        {
+          "text": "SAFETY BRIEFING:",
+          "to": 0.75
+        },
+        {
+          "text": "BUUURP",
+          "from": 0.75
+        }
+      ]
+    },
+    {
+      "file": "content-work/media/raw/action-stagiair/take1.mp4",
+      "at": "collapse",
+      "before": 1.5,
+      "after": 0.8,
+      "zoom": 1.25,
+      "x": 0.5,
+      "y": 0.52,
+      "text": "HIRE AN INTERN"
+    },
+    {
+      "file": "content-work/media/raw/action-radio/take1.mp4",
+      "start": 3.8,
+      "end": 7.4,
+      "zoom": 1.25,
+      "x": 0.5,
+      "y": 0.52,
+      "text": "PLAY SOME MUSIC"
+    },
+    {
+      "file": "content-work/media/raw/action-schep/take1.mp4",
+      "at": "collapse",
+      "before": 2.2,
+      "after": 1.4,
+      "zoom": 1.25,
+      "x": 0.5,
+      "y": 0.52,
+      "text": "LEAN ON\nYOUR SHOVEL"
+    },
+    {
+      "file": "content-work/media/raw/action-sloop/take1.mp4",
+      "at": "collapse",
+      "before": 1.8,
+      "after": 3.2,
+      "text": "OR JUST\nBLOW IT UP"
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 4.0,
+      "texts": [
+        {
+          "text": "JOIN THE CREW",
+          "to": 2.0
+        },
+        {
+          "text": "PLAY FREE NOW",
+          "from": 2.0
+        }
+      ]
+    }
+  ]
+}

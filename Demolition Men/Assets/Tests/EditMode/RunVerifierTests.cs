@@ -401,7 +401,7 @@ namespace Demolition.Tests
             var script = new Script().Walk(18.3f).Wait(0.25f);
             script.Hit(0, 0, 3, 5f, HitCause.Crumble, 0f, 0f, player: -1);
             script.Finish();
-            AssertFails(script, "isn't overloaded");
+            AssertFails(script, "isn't giving way");
         }
 
         // The overload past baseline of the bridge's hanging pillar once its foot is out, as the game counts it.
@@ -436,6 +436,55 @@ namespace Demolition.Tests
             Assert.IsTrue(down, "the pillar crumbled");
             script.Finish();
             return script;
+        }
+
+        // Fists on a block of a building, then it gives way by itself: a tick every 0.25 s
+        // (DestructibleBuilding.Update), its health when it started over GroanSeconds.
+        private static Script GroanRun(int building, float at, int fists, float speedUp)
+        {
+            var script = new Script().Walk(at);
+            for (int i = 0; i < fists; i++)
+            {
+                script.Wait(0.2f);
+                script.Hit(building, 0, 0, 12f, HitCause.Fist, at + 1.25f, 1.3f);
+            }
+            float tick = (120f - fists * 12f) / StructureDefaults.GroanSeconds * 0.25f * speedUp;
+            bool down = false;
+            for (int i = 0; i < 5 && !down; i++)
+            {
+                script.Wait(0.25f);
+                down = script.Hit(building, 0, 0, tick, HitCause.Crumble, 0f, 0f, player: -1).Broke;
+            }
+            script.Finish();
+            return script;
+        }
+
+        [Test]
+        public void ABadlyDamagedFoot_GivesWayByItself_NoSoonerAndNoFaster()
+        {
+            Script script = GroanRun(0, 18.3f, 5, 1f);
+            script.Log.Score = Verify(script).Score;
+            Verdict verdict = Verify(script);
+            Assert.IsTrue(verdict.Ok, verdict.Reason);
+            Assert.AreEqual(91f / 93f, verdict.Destroyed, 1e-4f, "the whole column came down");
+
+            AssertFails(GroanRun(0, 18.3f, 5, 3f), "crumbling too fast");
+            AssertFails(GroanRun(0, 18.3f, 4, 1f), "isn't giving way"); // still more than half its health
+        }
+
+        [Test]
+        public void ADamagedBlockThatHoldsLittle_DoesNotGiveWay()
+        {
+            var script = new Script().PunchOutColumn().Walk(38.3f);
+            for (int i = 0; i < 8; i++)
+            {
+                script.Wait(0.2f);
+                script.Hit(1, 0, 0, 12f, HitCause.Fist, 39.55f, 1.3f);
+            }
+            script.Wait(0.25f);
+            script.Hit(1, 0, 0, 1f, HitCause.Crumble, 0f, 0f, player: -1);
+            script.Finish();
+            AssertFails(script, "isn't giving way");
         }
 
         [Test]

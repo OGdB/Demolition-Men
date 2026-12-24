@@ -7,6 +7,20 @@ takes (docs/store-media.md §3). Python 3 with Pillow; ffmpeg and ffprobe on the
     python tools/media/media.py gif     content-work/media/raw/one-hit/take2-16x9.mp4 --start 6 --length 6 [--width 800]
     python tools/media/media.py store   content-work/edits/store.json
     python tools/media/media.py edit    content-work/edits/short-one-hit.json
+    python tools/media/media.py make    content-work/edits/ad-concept-1-one-hit.json [--unity <editor>]
+    python tools/media/media.py pack    content-work/ads/launch.json
+
+pack turns a campaign file (content-work/ads/*.json) into content-work/media/ads/<name>/: a folder per
+ad network (google, tiktok, meta, youtube) with the videos, images and text that network takes, each
+checked against NETWORKS (shape, length, size, sound, text length), the Play link tagged per network,
+and CHECKLIST.md saying what goes where. A video with "also": ["16x9", "1x1"] gets those shapes too,
+whole over a blurred fill of itself. Videos not on disk, or older than their cut list, are made
+first (make).
+
+make is edit after recording every take the cut list names that isn't on disk yet: it starts the
+Unity editor with -executeMethod ClipLab.RecordCli for those shots (the editor must be closed: it
+holds the project's lock), waits for the takes, then edits. So a new ad is a shot file in
+content-work/shots/ plus a cut list, and one command.
 
 A take is <shot>/take<n>.mp4 with its event log <shot>/take<n>.json (the ClipDirector's ShotLog:
 every collapse, break and blast at its video time). Paths in the JSON files are relative to the
@@ -19,8 +33,15 @@ A cut list (edit) has "out", "size", "fps", optional "music", "musicStart", "mus
   {"pair": [{"file": a, "start": s}, {"file": b, "start": s}], "seconds": d}   two devices at once
                                                   (a leg with "x", "y", "zoom" is cropped to fill its half)
   {"image": png, "seconds": d}                    a card (the logo at the end)
-and any of them may carry "text"; a stretch of a take may carry "zoom" (above 1: closer) with "x" and
-"y" (the crop's centre, shares of the width and height). Store screenshots (store) take "out", "ads" (the ads
+  {"image": png, "badge": png, "seconds": d}      the logo with a store badge under it (the CTA card)
+and any of them may carry "text", or "texts": [{"text": t, "from": s, "to": e}] for several in turn
+(seconds into the segment; "to" defaults to its end), and "marks": [{"label": "A", "x": .3, "y": .5,
+"from": s, "to": e, "color": "red"}] (lettered rings at shares of the frame, gold unless coloured);
+a stretch of a take may start with "freeze": s (its first frame held that long, silent); a stretch of a take may carry "zoom" (above 1: closer) with "x" and
+"y" (the crop's centre, shares of the width and height). "logo": png puts the game's name small at
+the top of every stretch of a take, from the first frame (not on cards). An ad (a cut list ending
+on a card with a badge) is checked against what the research says an install ad needs
+(ad_problems, docs/store-media.md §3.8): edit and pack print what it misses, pack in CHECKLIST.md. Store screenshots (store) take "out", "ads" (the ads
 images too), "apple" (App Store sizes too, in apple-iphone/ and apple-ipad/) and "screenshots":
 [{"image", "name", "caption", "alt"}].
 """
@@ -31,6 +52,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -291,7 +313,7 @@ def cmd_gif(a):
 
 
 def cmd_store(a):
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     out_dir = path(spec.get("out", "content-work/media/store"))
     os.makedirs(out_dir, exist_ok=True)
     problems = []
@@ -324,7 +346,7 @@ def cmd_store(a):
                 os.makedirs(os.path.join(out_dir, "apple-" + name), exist_ok=True)
                 store_sheet(src, shot["caption"], aw, ah, fill=True).save(os.path.join(out_dir, "apple-" + name, shot["name"] + ".png"))
     if alt:
-        open(os.path.join(out_dir, "alt.txt"), "w").write("\n".join(alt) + "\n")
+        open(os.path.join(out_dir, "alt.txt"), "w", encoding="utf-8").write("\n".join(alt) + "\n")
 
 
 def store_sheet(src, text, w, h, fill=False):
@@ -361,12 +383,12 @@ def crop_image(im, aspect):
 
 
 def cmd_edit(a):
-    spec = json.load(open(arg(a.spec)))
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
     w, h = spec.get("size", [1080, 1920])
     fps = spec.get("fps", 60)
     out = path(spec["out"])
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    texts = [s.get("text", "") for s in spec["segments"]]
+    texts = [s.get("text", "") for s in spec["segments"]] + [c.get("text", "") for s in spec["segments"] for c in s.get("texts", [])]
     if spec.get("store"):
         hits = [(t, claims(t)) for t in texts if claims(t)]
         if hits:
@@ -374,6 +396,10 @@ def cmd_edit(a):
     inputs, filters, pairs = [], [], []
     total = 0.0
     with tempfile.TemporaryDirectory() as tmp:
+        logo = None
+        if spec.get("logo"):
+            logo = os.path.join(tmp, "logo.png")
+            logo_layer(path(spec["logo"]), w, h).save(logo)
         def add(args):
             inputs.extend(args)
             return sum(1 for x in inputs if x == "-i") - 1
@@ -382,7 +408,11 @@ def cmd_edit(a):
             place = {}
             if "image" in seg:
                 dur = float(seg.get("seconds", 2.5))
-                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", path(seg["image"])])
+                image = path(seg["image"])
+                if seg.get("badge"):
+                    image = os.path.join(tmp, f"card{i}.png")
+                    card_with_badge(path(seg["image"]), path(seg["badge"])).save(image)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", image])
                 filters.append(f"[{n}:v]scale={int(w * 0.8)}:{int(h * 0.6)}:force_original_aspect_ratio=decrease,"
                                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x{bytes(BACKGROUND).hex()},fps={fps},setsar=1,format=yuv420p[v{i}]")
                 filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[a{i}]")
@@ -425,13 +455,33 @@ def cmd_edit(a):
                 dur = end - start
                 n = add(["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", video])
                 crop = crop_filter(info["width"], info["height"], w, h, seg.get("zoom", 1.0), seg.get("x", 0.5), seg.get("y", 0.5))
-                filters.append(f"[{n}:v]{crop},fps={fps},format=yuv420p[v{i}]")
-                filters.append(audio_of(n, info["audio"], dur, i))
-                y_share = None
-            layer = os.path.join(tmp, f"text{i}.png")
-            text_layer(seg.get("text", ""), w, h, y_share, **place).save(layer)
-            n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
-            filters.append(f"[v{i}][{n}:v]overlay=0:0:shortest=1,format=yuv420p[t{i}]")
+                freeze = float(seg.get("freeze", 0))
+                hold = f",tpad=start_mode=clone:start_duration={freeze:.3f}" if freeze else ""
+                filters.append(f"[{n}:v]{crop},fps={fps}{hold},format=yuv420p[v{i}]")
+                dur += freeze
+                filters.append(audio_of(n, info["audio"], dur, i, freeze))
+                y_share = 0.235 if logo and h > w else None  # lower, clear of the logo
+            cards = texts_of(seg)
+            src = f"v{i}"
+            if logo and "file" in seg:
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", logo])
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1[l{i}]")
+                src = f"l{i}"
+            for k, card in enumerate(cards):
+                layer = os.path.join(tmp, f"text{i}_{k}.png")
+                text_layer(card.get("text", ""), w, h, y_share, **place).save(layer)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
+                shown = f"between(t,{float(card.get('from', 0)):.3f},{float(card.get('to', dur)):.3f})"
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[t{i}_{k}]")
+                src = f"t{i}_{k}"
+            for k, mark in enumerate(seg.get("marks", [])):
+                layer = os.path.join(tmp, f"mark{i}_{k}.png")
+                mark_layer(mark, w, h).save(layer)
+                n = add(["-loop", "1", "-t", f"{dur:.3f}", "-framerate", str(fps), "-i", layer])
+                shown = f"between(t,{float(mark.get('from', 0)):.3f},{float(mark.get('to', dur)):.3f})"
+                filters.append(f"[{src}][{n}:v]overlay=0:0:shortest=1:enable='{shown}'[m{i}_{k}]")
+                src = f"m{i}_{k}"
+            filters.append(f"[{src}]format=yuv420p[t{i}]")
             pairs.append(f"[t{i}][a{i}]")
             total += dur
         filters.append(f"{''.join(pairs)}concat=n={len(pairs)}:v=1:a=1[v][game]")
@@ -441,12 +491,381 @@ def cmd_edit(a):
             filters.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration={total:.3f},"
                            f"afade=t=out:st={fade:.3f}:d=1,volume={spec.get('musicVolume', 0.7)}[music]")
             filters.append(f"[game]volume={spec.get('gameVolume', 1.0)}[g]")
-            filters.append("[g][music]amix=inputs=2:duration=first:normalize=0[a]")
+            filters.append("[g][music]amix=inputs=2:duration=first:normalize=0[mix]")
         else:
-            filters.append("[game]anull[a]")
+            filters.append("[game]anull[mix]")
+        # Blasts over music pass full scale; the limiter only touches those peaks (0.89: room for AAC).
+        filters.append("[mix]alimiter=limit=0.89:level=0[a]")
         ffmpeg(inputs + ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", "[a]", "-r", str(fps)]
                + h264() + AUDIO + [out])
     print(f"{out}: {total:.1f}s")
+    if spec["segments"][-1].get("badge"):
+        for problem in ad_problems(spec):
+            print(f"edit: ad rule missed: {problem}")
+
+
+def texts_of(seg):
+    return seg.get("texts") or ([{"text": seg["text"]}] if seg.get("text") else [])
+
+
+def seconds_of(seg):
+    """How long a segment runs in the edit (as cmd_edit cuts it)."""
+    if "file" not in seg:
+        return float(seg.get("seconds", 2.5))
+    video = path(seg["file"])
+    start, end = moment(seg, video, probe(video)["duration"])
+    return end - start + float(seg.get("freeze", 0))
+
+
+def ad_problems(spec):
+    """What an install ad's cut list misses of what the research says works (docs/store-media.md
+    §3.8): 15-30 s; 5 or more scenes; 2 cuts in the first 5 s; text from the first second; play,
+    not a still, first; the game's name on screen from the start; the store badge and a call to
+    action last."""
+    segs = spec["segments"]
+    times = [seconds_of(s) for s in segs]
+    cuts = [sum(times[:i]) for i in range(1, len(segs))]
+    first, last = segs[0], segs[-1]
+    checks = [
+        (15 <= sum(times) <= 30, f"{sum(times):.1f} s long, not 15-30 s"),
+        (len(segs) >= 5, f"{len(segs)} scenes, not 5 or more"),
+        (sum(1 for t in cuts if round(t, 2) <= 5.0) >= 2, "fewer than 2 cuts in the first 5 s"),
+        (any(float(c.get("from", 0)) <= 1.0 for c in texts_of(first)), "no text in the first second"),
+        ("file" in first and float(first.get("freeze", 0)) <= 1.0, "opens on a still, not on play"),
+        (bool(spec.get("logo")), "no logo: the game's name isn't on screen until the end"),
+        (bool(last.get("badge")) and bool(texts_of(last)), "doesn't end on the store badge with a call to action"),
+    ]
+    return [problem for ok, problem in checks if not ok]
+
+
+MARK_COLOURS = {"gold": (255, 196, 40), "red": (230, 40, 40), "green": (60, 200, 80)}
+
+
+def mark_layer(mark, w, h):
+    """A full-frame transparent PNG with a lettered ring (the quiz's A, B, C) centred at the
+    mark's x, y (shares of the frame), in the title's font and ink."""
+    layer = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(layer)
+    r = int(min(w, h) * 0.07)
+    cx, cy = int(w * mark["x"]), int(h * mark["y"])
+    colour = MARK_COLOURS.get(mark.get("color", "gold"), MARK_COLOURS["gold"]) + (255,)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=INK[:3] + (200,), outline=colour, width=max(4, r // 6))
+    font = ImageFont.truetype(FONT, int(r * 1.1))
+    d.text((cx, cy), mark["label"], font=font, fill=colour, anchor="mm", stroke_width=max(2, r // 14), stroke_fill=INK[:3] + (255,))
+    return layer
+
+
+def logo_layer(logo_path, w, h):
+    """A full-frame transparent PNG with the logo small at the top: on 9:16 just under the top
+    tenth that the apps' own buttons and the app's name cover, on 16:9 in the top left corner."""
+    layer = Image.new("RGBA", (w, h))
+    logo = Image.open(logo_path).convert("RGBA")
+    lw = int(w * (0.42 if h > w else 0.2))
+    logo = logo.resize((lw, round(logo.height * lw / logo.width)), Image.LANCZOS)
+    layer.alpha_composite(logo, ((w - lw) // 2, int(h * 0.105)) if h > w else (int(w * 0.03), int(h * 0.04)))
+    return layer
+
+
+def card_with_badge(logo_path, badge_path):
+    """The CTA card: the logo, and the store badge under it at half its width. The badge is used as
+    it comes (Google's rules: never recoloured or cut); a missing one stops the edit."""
+    if not os.path.exists(badge_path):
+        die(f"no store badge at {badge_path}: download Google's official 'Get it on Google Play' PNG "
+            "from https://play.google.com/intl/en_us/badges/ and save it there (ads may use it)")
+    logo = Image.open(logo_path).convert("RGBA")
+    badge = Image.open(badge_path).convert("RGBA")
+    bw = logo.width // 2
+    badge = badge.resize((bw, round(badge.height * bw / badge.width)), Image.LANCZOS)
+    gap = logo.height // 2
+    card = Image.new("RGBA", (logo.width, logo.height + gap + badge.height))
+    card.alpha_composite(logo, (0, 0))
+    card.alpha_composite(badge, ((logo.width - bw) // 2, logo.height + gap))
+    return card
+
+
+# ---- make: record what a cut list needs, then edit --------------------------------------
+
+TAKE = re.compile(r"(?:^|/)content-work/media/raw/([^/]+)/take(\d+)\.mp4$")
+
+
+def last_take(shot):
+    """The highest take number on disk for a shot (its MP4, log, crops, or a WebM converting)."""
+    folder = path(f"content-work/media/raw/{shot}")
+    numbers = [int(m.group(1)) for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+               if (m := re.match(r"take(\d+)", f))]
+    return max(numbers, default=0)
+
+
+def unity_editor(given):
+    if given or os.environ.get("UNITY_EDITOR"):
+        return given or os.environ["UNITY_EDITOR"]
+    version = re.search(r"m_EditorVersion: (\S+)", open(path("Demolition Men/ProjectSettings/ProjectVersion.txt")).read()).group(1)
+    if sys.platform == "win32":
+        return rf"C:\Program Files\Unity\Hub\Editor\{version}\Editor\Unity.exe"
+    if sys.platform == "darwin":
+        return f"/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity"
+    return os.path.expanduser(f"~/Unity/Hub/Editor/{version}/Editor/Unity")
+
+
+def missing_takes(spec):
+    """{shot: highest take number the cut list names} for every take not on disk yet."""
+    need = {}
+    for seg in spec["segments"]:
+        for leg in [seg] + seg.get("pair", []):
+            f = leg.get("file")
+            if not f or os.path.exists(path(f)):
+                continue
+            m = TAKE.search(f.replace("\\", "/"))
+            if not m or not os.path.exists(path(f"content-work/shots/{m.group(1)}.json")):
+                die(f"{f} is not on disk and no shot file in content-work/shots records it")
+            need[m.group(1)] = max(need.get(m.group(1), 0), int(m.group(2)))
+    return need
+
+
+def record(need, editor, timeout):
+    """Record the takes with the Clip Lab from the command line, then wait for their MP4s (on
+    Linux the editor quits while ffmpeg still turns its WebMs into them)."""
+    by_count = {}
+    for shot, n in need.items():
+        webm = path(f"content-work/media/raw/{shot}/take{n}.webm")
+        count = n - last_take(shot)
+        if os.path.exists(webm):
+            continue  # recorded, still converting
+        if count < 1:
+            die(f"{shot}: take{n}.mp4 is missing but later takes exist; point the cut list at one that is there")
+        by_count.setdefault(count, []).append(shot)
+    if by_count and not os.path.exists(editor):
+        die(f"no Unity editor at {editor}: pass --unity or set UNITY_EDITOR")
+    for count, shots in by_count.items():
+        log = path(f"content-work/media/raw/unity-{'-'.join(shots)[:60]}.log")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        print(f"recording {', '.join(shots)} ({count} take{'s' if count > 1 else ''} each); editor log: {log}")
+        run = subprocess.run([editor, "-projectPath", path("Demolition Men"), "-executeMethod", "ClipLab.RecordCli",
+                              "-shots", ",".join(shots), "-takes", str(count), "-logFile", log], timeout=timeout)
+        if run.returncode != 0:
+            die(f"the Clip Lab failed (exit {run.returncode}); see 'Clip Lab:' lines in {log}")
+    takes = [path(f"content-work/media/raw/{shot}/take{n}") for shot, n in need.items()]
+    for _ in range(timeout // 5):
+        waiting = [t for t in takes if not os.path.exists(t + ".mp4")]
+        broken = [t for t in waiting if not os.path.exists(t + ".webm")]
+        if broken:
+            die(f"no take at {broken[0]}.mp4 (a failed conversion leaves {broken[0]}.ffmpeg.txt)")
+        if not waiting:
+            break
+        time.sleep(5)
+    else:
+        die(f"still converting after {timeout} s: {waiting}")
+    for t in takes:
+        log = log_of(t + ".mp4") or {}
+        if log.get("timeouts"):
+            print(f"warning: {t}: steps timed out: {log['timeouts']} (watch the take before it goes out)")
+
+
+_retired = set()
+
+
+def retire_takes(spec):
+    """Move every take the cut list names aside (raw/<shot> to raw/<shot>.old-<time>), once per shot
+    per run, so make records them again with the current build."""
+    stamp = time.strftime("%Y%m%d-%H%M")
+    for seg in spec["segments"]:
+        for leg in [seg] + seg.get("pair", []):
+            m = TAKE.search((leg.get("file") or "").replace("\\", "/"))
+            if not m or m.group(1) in _retired or not os.path.exists(path(f"content-work/shots/{m.group(1)}.json")):
+                continue  # takes no shot file records (the phone, runs by hand) stay
+            _retired.add(m.group(1))
+            folder = path(f"content-work/media/raw/{m.group(1)}")
+            if os.path.isdir(folder):
+                os.rename(folder, f"{folder}.old-{stamp}")
+                print(f"make: {m.group(1)}: old takes moved to {os.path.basename(folder)}.old-{stamp}")
+
+
+def cmd_make(a):
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
+    if getattr(a, "again", False):
+        retire_takes(spec)
+    need = missing_takes(spec)
+    if need:
+        record(need, unity_editor(a.unity), a.timeout)
+    cmd_edit(a)
+
+
+# What each ad network takes, checked by pack. Video: shapes, seconds, MB; text: how many and how
+# long. Limits as the networks publish them in December 2026; check a refusal against their pages.
+#   google  App campaign (installs): YouTube videos (Google Ads uploads a file to the linked channel
+#           as unlisted), 2-5 headlines of 30, 1-5 descriptions of 90, images 1.91:1, 1:1, 4:5 under 5 MB
+#   tiktok  In-feed: 9:16 is the one that fills the feed, 5-60 s, 500 MB, ad text 1-100 (no emoji)
+#   meta    Reels and Stories 9:16, Feed 1:1 or 4:5, up to 60 s for Reels; primary text 125, headline 40
+#   youtube Shorts posted by hand: 9:16, up to 180 s; title 100
+NETWORKS = {
+    "google": {"shapes": ["9x16", "16x9", "1x1"], "seconds": (10, 180), "mb": 1024, "videos": 20,
+               "text": {"headlines": (5, 30), "descriptions": (5, 90)}, "images": ["191x100", "1x1", "4x5"]},
+    "tiktok": {"shapes": ["9x16"], "seconds": (5, 60), "mb": 500, "videos": 20, "text": {"texts": (5, 100)}},
+    "meta": {"shapes": ["9x16", "1x1", "4x5"], "seconds": (1, 60), "mb": 4096, "videos": 10,
+             "text": {"primary": (5, 125), "headlines": (5, 40)}, "images": ["1x1", "4x5"]},
+    "youtube": {"shapes": ["9x16"], "seconds": (1, 180), "mb": 4096, "videos": 50, "text": {"titles": (50, 100)}},
+}
+SHAPES = dict(ASPECTS, **{"4x5": (1080, 1350), "191x100": (1200, 628)})
+
+
+def shape_of(w, h):
+    """The SHAPES key a frame size matches within 1%, else None."""
+    return next((k for k, (sw, sh) in SHAPES.items() if abs(w / h - sw / sh) <= 0.01 * sw / sh), None)
+
+
+def fit(src, shape, out):
+    """A video in another shape without cropping it: whole, over a blurred, darker fill of itself."""
+    w, h = SHAPES[shape]
+    ffmpeg(["-i", src, "-filter_complex",
+            f"[0:v]split[a][b];[a]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+            f"boxblur=24:2,eq=brightness=-0.2[bg];[b]scale={w}:{h}:force_original_aspect_ratio=decrease[fg];"
+            f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[v]", "-map", "[v]", "-map", "0:a?"] + h264() + AUDIO + [out])
+
+
+def store_link(app, source, campaign):
+    """The Play link with an install referrer, so Play Console ▸ acquisition shows the source."""
+    medium = "organic" if source == "youtube" else "paid"
+    return (f"https://play.google.com/store/apps/details?id={app}"
+            f"&referrer=utm_source%3D{source}%26utm_medium%3D{medium}%26utm_campaign%3D{campaign}")
+
+
+def place(src, dst):
+    """A file in the pack: a hard link where the disk allows (videos are big), else a copy."""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.exists(dst):
+        os.remove(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        import shutil
+        shutil.copyfile(src, dst)
+
+
+def video_problems(info, rules, mb):
+    lo, hi = rules["seconds"]
+    problems = []
+    if not lo <= info["duration"] <= hi:
+        problems.append(f"{info['duration']:.1f} s, not {lo}-{hi}")
+    if mb > rules["mb"]:
+        problems.append(f"{mb:.0f} MB, over {rules['mb']}")
+    if not info["audio"]:
+        problems.append("no sound")
+    return problems
+
+
+def cmd_pack(a):
+    """One folder per ad network with the videos and images it takes and the text that fits, each
+    checked against NETWORKS, plus CHECKLIST.md: what goes into which field. Makes a cut list's
+    video first when it isn't on disk (make: records missing takes in the Unity editor)."""
+    spec = json.load(open(arg(a.spec), encoding="utf-8"))
+    name = spec["name"]
+    out = path(spec.get("out", f"content-work/media/ads/{name}"))
+    networks = spec.get("networks", list(NETWORKS))
+    videos, warnings, missed = [], [], []
+    for v in spec["videos"]:
+        cut = json.load(open(path(v["cut"]), encoding="utf-8"))
+        src = path(cut["out"])
+        if a.again or not os.path.exists(src) or os.path.getmtime(path(v["cut"])) > os.path.getmtime(src):
+            print(f"pack: making {v['cut']}")
+            if a.again:
+                retire_takes(cut)
+            cmd_make(argparse.Namespace(spec=path(v["cut"]), unity=a.unity, timeout=a.timeout, again=False))
+        if cut["segments"][-1].get("badge"):
+            missed += [f"`{os.path.basename(src)}`: {p}" for p in ad_problems(cut)]
+        base = os.path.splitext(os.path.basename(src))[0]
+        info = probe(src)
+        shape = shape_of(info["width"], info["height"]) or die(f"{src}: {info['width']}x{info['height']} is no ad shape")
+        versions = {shape: src}
+        for other in v.get("also", []):
+            if other == shape:
+                continue
+            dst = os.path.join(out, "versions", f"{base}-{other}.mp4")
+            if a.force or not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                print(f"pack: {base} as {other}")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                fit(src, other, dst)
+            versions[other] = dst
+        for s, file in versions.items():
+            videos.append({"name": f"{base}-{s}", "shape": s, "file": file, "info": probe(file),
+                           "mb": os.path.getsize(file) / 1e6, "title": v.get("title", base)})
+    images = []
+    for folder in spec.get("images", []):
+        for f in sorted(os.listdir(path(folder))):
+            if f.lower().endswith((".png", ".jpg")):
+                full = os.path.join(path(folder), f)
+                with Image.open(full) as im:
+                    images.append({"file": full, "shape": shape_of(*im.size),
+                                   "mb": os.path.getsize(full) / 1e6})
+    manifest = {"name": name, "networks": {}}
+    lines = [f"# Ad pack: {name}", "",
+             f"Made by `media.py pack {os.path.relpath(arg(a.spec), ROOT)}`. Every file here passed the checks",
+             "for its network (shape, length, size, sound); what didn't is listed under Left out.", ""]
+    if missed:
+        lines += ["## Ad rules missed (docs/store-media.md §3.8)", ""] + [f"- {m}" for m in missed] + [""]
+        print("\n".join(f"pack: ad rule missed: {m}" for m in missed))
+    for net in networks:
+        rules = NETWORKS[net]
+        folder = os.path.join(out, net)
+        if os.path.isdir(folder):
+            import shutil
+            shutil.rmtree(folder)
+        took, left = [], []
+        for v in videos:
+            if v["shape"] not in rules["shapes"]:
+                continue
+            problems = video_problems(v["info"], rules, v["mb"])
+            if problems:
+                left.append(f"{v['name']}: {', '.join(problems)}")
+            elif len(took) >= rules["videos"]:
+                left.append(f"{v['name']}: over {rules['videos']} videos")
+            else:
+                place(v["file"], os.path.join(folder, "videos", v["name"] + ".mp4"))
+                took.append(v)
+        for s in rules["shapes"]:
+            if not any(v["shape"] == s for v in took):
+                warnings.append(f"{net}: no {s} video")
+        imgs = [i for i in images if i["shape"] in rules.get("images", []) and i["mb"] <= 5]
+        for i in imgs:
+            place(i["file"], os.path.join(folder, "images", os.path.basename(i["file"])))
+        text = {}
+        for field, (most, longest) in rules["text"].items():
+            given = spec.get("text", {}).get(net, {}).get(field) or spec.get("text", {}).get(field, [])
+            fits = [t for t in given if len(t) <= longest]
+            left += [f"{field} '{t}': {len(t)} characters, over {longest}" for t in given if len(t) > longest]
+            if net == "tiktok":
+                fits = [t for t in fits if t.isascii()]
+            text[field] = fits[:most]
+            if not fits:
+                warnings.append(f"{net}: no {field} that fits {longest} characters")
+        link = None if net == "google" else store_link(spec["app"], net, name)
+        manifest["networks"][net] = {"videos": [v["name"] for v in took], "images": [os.path.basename(i["file"]) for i in imgs],
+                                     "text": text, "link": link, "left_out": left}
+        lines += [f"## {net}", "", spec.get("where", {}).get(net, ""), "",
+                  f"- Videos ({len(took)}), in `{net}/videos/`: " + ", ".join(f"`{v['name']}` ({v['info']['duration']:.0f} s)" for v in took)]
+        if imgs:
+            lines.append(f"- Images ({len(imgs)}), in `{net}/images/`")
+        if link:
+            lines.append(f"- Link: `{link}`")
+        for field, items in text.items():
+            lines += [f"- {field.capitalize()}:"] + [f"  - {t}" for t in items]
+        if left:
+            lines += ["- Left out:"] + [f"  - {x}" for x in left]
+        lines.append("")
+        with open(os.path.join(out, net, "text.txt") if took or imgs else os.devnull, "w", encoding="utf-8") as f:
+            for field, items in text.items():
+                f.write(f"[{field}]\n" + "".join(t + "\n" for t in items) + "\n")
+            if link:
+                f.write(f"[link]\n{link}\n")
+    os.makedirs(out, exist_ok=True)
+    if warnings:
+        lines += ["## Gaps", ""] + [f"- {w}" for w in warnings] + [""]
+    with open(os.path.join(out, "CHECKLIST.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+    for w in warnings:
+        print(f"pack: {w}")
+    print(f"pack: {os.path.relpath(out, ROOT)}/CHECKLIST.md")
 
 
 def moment(seg, video, duration):
@@ -462,9 +881,10 @@ def moment(seg, video, duration):
     return max(0.0, t - float(seg.get("before", 2))), min(duration, t + float(seg.get("after", 3)))
 
 
-def audio_of(n, has_audio, dur, i):
+def audio_of(n, has_audio, dur, i, delay=0.0):
     if has_audio:
-        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration={dur:.3f}[a{i}]"
+        late = f"adelay={int(delay * 1000)}:all=1," if delay else ""
+        return f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,{late}apad,atrim=duration={dur:.3f}[a{i}]"
     return f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[a{i}]"
 
 
@@ -502,6 +922,19 @@ def main():
     c = sub.add_parser("edit", help="a Short or the trailer from a cut list")
     c.add_argument("spec")
     c.set_defaults(run=cmd_edit)
+    c = sub.add_parser("make", help="record the takes a cut list needs that aren't on disk (Unity editor), then edit")
+    c.add_argument("spec")
+    c.add_argument("--unity", help="the Unity editor executable (else UNITY_EDITOR, else the Hub's default for the project's version)")
+    c.add_argument("--timeout", type=int, default=3600, help="seconds for the recording and for the conversion")
+    c.add_argument("--again", action="store_true", help="record every take the cut list names again (old ones kept as raw/<shot>.old-<time>)")
+    c.set_defaults(run=cmd_make)
+    c = sub.add_parser("pack", help="a folder per ad network: the videos, images and text it takes, checked")
+    c.add_argument("spec")
+    c.add_argument("--unity", help="as make, for cut lists whose video isn't on disk")
+    c.add_argument("--timeout", type=int, default=3600)
+    c.add_argument("--force", action="store_true", help="render the other shapes again")
+    c.add_argument("--again", action="store_true", help="record every take again and remake every video (a new build)")
+    c.set_defaults(run=cmd_pack)
     a = p.parse_args()
     a.run(a)
 

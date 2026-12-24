@@ -24,10 +24,14 @@ namespace Demolition
         /// <summary>Destroying a block detached others from the ground.</summary>
         public static event Action<CollapseInfo> Collapsed;
 
+        /// <summary>A support started to give way with the building still on it; where it stands.</summary>
+        public static event Action<Vector3> Creaked;
+
         internal static void RaiseBuildingReady(int cells) => BuildingReady?.Invoke(cells);
         internal static void RaiseStandingCellsRemoved(int building, int cells) => StandingCellsRemoved?.Invoke(building, cells);
         internal static void RaiseBlockDestroyed(BlockDestroyedInfo info) => BlockDestroyed?.Invoke(info);
         internal static void RaiseCollapsed(CollapseInfo info) => Collapsed?.Invoke(info);
+        internal static void RaiseCreaked(Vector3 position) => Creaked?.Invoke(position);
     }
 
     public readonly struct BlockDestroyedInfo

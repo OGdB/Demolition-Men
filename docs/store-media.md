@@ -168,10 +168,10 @@ Clip 8 is for r/gamedev, r/Unity2D and Bluesky, where how-it-works posts do well
 | Unity Recorder | `com.unity.recorder` 5.1.7 in `Packages/manifest.json` (it brings Timeline). It records the Game view at a constant frame rate and sets `Time.captureFramerate`, so a heavy collapse never drops a frame in the video, even if the editor slows down. On Linux it has no H.264: the Clip Lab records VP8 WebM at a high bitrate and, when the take ends, ffmpeg turns it into `take<n>.mp4` in the background (libx264, else the GPU's `h264_nvenc`, else `libopenh264`; `ClipLab.Status()` counts the takes still converting). The Game view's Mute Audio is switched off while a take records, or the take is silent. | Package |
 | `ShotSpec`, `ShotPlanning` | Models: a shot file, its checks (`Errors()`), its lanes, the take's event log (`ShotLog`) and the framing maths; the weak point a step walks to is `BuildingValidator.WeakPoint`. Unit-tested (`ShotTests`), including every file in `content-work/shots`. | `Scripts/Demolition/Clips/Model/` |
 | `ClipDirector` | Plays a shot in the Level scene (editor only): a temporary profile with the shot's upgrades and no music, the players placed at the building with their kit and driven through `ScriptedInputSource`s (walks go through the `BotPilot`), the camera framed, the HUD hidden, the time scale owned. Logs every collapse, break and blast at its video time to `take<n>.json`, plus any step that timed out or was still waiting when the shot ended. | `Scripts/Demolition/Clips/Controller/` |
-| `ClipLab` | Tools ▸ Demolition ▸ Clip Lab: every shot file with Preview and Record, Record all, Stop, Still (the Game view at 2x, for menus), Open media folder. Takes run one after another, each in its own play mode. For agents through the Unity MCP: `ClipLab.Record("one-hit")`, `ClipLab.Record("one-hit", 1)`, `ClipLab.RecordAll()`, `ClipLab.Preview(id)`, `ClipLab.Status()`, `ClipLab.Stop()`, `ClipLab.Still()`; `ClipLab.RecordTake(name, w, h, fps)` and `StopTake()` record whatever plays (a run by hand, online play) into `raw/<name>/`. Like a shot, a take records at a fixed step: at 1080p60 the game runs at about a quarter speed for whoever plays it (the encoder can't keep up), while 960×540 at 30 fps with `Application.targetFrameRate` about 34 keeps real time, which online play needs. Its own asmdef (`Demolition.Clips.Editor`), compiled only when the Recorder is installed. | `Assets/Editor/Clips/` |
+| `ClipLab` | Tools ▸ Demolition ▸ Clip Lab: every shot file with Preview and Record, Record all, Stop, Still (the Game view at 2x, for menus), Open media folder. Takes run one after another, each in its own play mode. For agents through the Unity MCP: `ClipLab.Record("one-hit")`, `ClipLab.Record("one-hit", 1)`, `ClipLab.RecordAll()`, `ClipLab.Preview(id)`, `ClipLab.Status()`, `ClipLab.Stop()`, `ClipLab.Still()`; `ClipLab.RecordTake(name, w, h, fps)` and `StopTake()` record whatever plays (a run by hand, online play) into `raw/<name>/`. Without the MCP, from the command line with the editor closed: `-executeMethod ClipLab.RecordCli -shots a,b [-takes n] [-preview]` records and quits the editor, exit code 1 if a take failed (§3.6). Like a shot, a take records at a fixed step: at 1080p60 the game runs at about a quarter speed for whoever plays it (the encoder can't keep up), while 960×540 at 30 fps with `Application.targetFrameRate` about 34 keeps real time, which online play needs. Its own asmdef (`Demolition.Clips.Editor`), compiled only when the Recorder is installed. | `Assets/Editor/Clips/` |
 | Game hooks | `BotPilot.StopX` / `ThrowsDynamite` / `Arrived`, `PlayerHealth.Invincible` (a shot's `invincible`), `LevelBootstrap.Players`, `RunController.IgnoreBounds`, `RunJuice.BaseTimeScale`, `ScrollCamera.PlaceScrolling` (a `run` shot at a building starts with the camera already scrolling). Nothing changes in normal play. | |
 | `ShotRunTests` | PlayMode: every shot except bot footage plays to its end without recording, and no step timed out. Run it after changing a shot or the levels, from the Test Runner window: started from a Unity MCP command (`TestRunnerApi.Execute`, 2026-10-23 on Linux) the editor hung right after the play mode domain reload. Agents can record one take of each shot instead; its log lists the same timeouts. | `Tests/PlayMode/` |
-| `tools/media/media.py` | Python, Pillow, numpy (through `tools/artpipe/brand.py`) and ffmpeg; H.264 from libx264, else `h264_nvenc`, else `libopenh264` (Fedora's ffmpeg has no x264). `crop` (9:16, 16:9, 1:1), `cut` (clips around the biggest collapses in a take's log), `contact` (a sheet of frames from every take, timeouts in red), `gif`, `store` (captioned screenshots, ads images, alt texts; refuses words Play bans), `edit` (a Short or the trailer from a cut list, text in the title's look, music laid under; a segment can crop closer with `zoom`, `x`, `y`, which the Shorts need: the square master leaves the subject small in 9:16; a `pair` puts two devices in one frame, on 16:9 top left and bottom right with the text in the free corner, on 9:16 one above the other, each whole or cropped around the action). `store` skips stills that aren't there yet. | `tools/media/` |
+| `tools/media/media.py` | Python, Pillow, numpy (through `tools/artpipe/brand.py`) and ffmpeg; H.264 from libx264, else `h264_nvenc`, else `libopenh264` (Fedora's ffmpeg has no x264). `crop` (9:16, 16:9, 1:1), `cut` (clips around the biggest collapses in a take's log), `contact` (a sheet of frames from every take, timeouts in red), `gif`, `store` (captioned screenshots, ads images, alt texts; refuses words Play bans), `edit` (a Short or the trailer from a cut list, text in the title's look, music laid under; a segment can crop closer with `zoom`, `x`, `y`, which the Shorts need: the square master leaves the subject small in 9:16; a `pair` puts two devices in one frame, on 16:9 top left and bottom right with the text in the free corner, on 9:16 one above the other, each whole or cropped around the action). `store` skips stills that aren't there yet. A segment's `texts` shows several captions in turn (`from`, `to` in seconds into it); an `image` card with a `badge` puts the store badge under the logo. `make` records the takes a cut list names that aren't on disk, then edits (§3.6). | `tools/media/` |
 | Shot files | 21: the clips of §2.1, `cities-*`, `broll-*` (whole levels with the bot) and `store-1…5` (16:9 with the HUD, stills at 3840×2160). Buildings and weak points picked from the level dump (`check.sh levels` now writes each building's `weak`: x, y, w, h, share it brings down). | `content-work/shots/` |
 | Cut lists | `short-1…8` and `short-4-online` (9:16), `gif-1…3`, `trailer.json` (16:9, store version; `trailer-draft.json` is the cut before the takes of §2.5), `store.json` (the 8 screenshots with captions and alt texts). They point at `take1` unless a pick said otherwise. | `content-work/edits/` |
 
@@ -224,6 +224,8 @@ the HUD.
 - **Events:** `collapse` (of at least `cells`), `break`, `blast`, `over` (the run ended).
 - `weakpoint` is the ground-level block whose loss brings down the most of the building,
   replayed the way `BuildingValidator` judges weak points.
+- **The painted X:** `weakMark: true` paints it on the shot's building's weak point, as the first
+  levels do (`hit-plan.md` F1). Without it every shot shows the buildings bare.
 - **Camera:** `frame` (the building and the players' start, plus `pad`, standing on the
   ground), `pan` (`from` to `to` over `seconds`, at `size`), `follow` (the front player
   plus `lead`, at `size`), `run` (the run's own camera, scrolling and out-of-bounds
@@ -300,6 +302,109 @@ It records at the screen's size (2410×1080 on the Pixel 10 Pro), and its frame 
 game's real frame rate. Android's own screen recorder (with "media sound") is the other fallback.
 
 ---
+
+### 3.6 An ad from one command (2026-12-05)
+
+An ad is a shot file per new take (`content-work/shots/`) and a cut list (`content-work/edits/`).
+Then, with the Unity editor closed:
+
+```
+python tools/media/media.py make content-work/edits/ad-concept-1-one-hit.json [--unity <editor>]
+```
+
+`make` looks for every take the cut list names (`content-work/media/raw/<shot>/take<n>.mp4`).
+Those on disk are used as they are; for the rest it starts the editor with
+`-executeMethod ClipLab.RecordCli -shots <ids> -takes <n>`, which records them through the Clip
+Lab exactly as the window does and quits the editor (no `-batchmode`: the Recorder records the
+Game view, which batch mode never draws, so it needs a desktop session and, on the laptop, the
+NVIDIA card, §4.4). It waits for the MP4s (on Linux ffmpeg converts them after the editor quits),
+warns about steps that timed out in a take's log, and runs `edit`. The editor is found through
+`--unity`, else `UNITY_EDITOR`, else the Hub's folder for the version in `ProjectVersion.txt`;
+its log goes to `content-work/media/raw/unity-<shots>.log`. To record a take again, delete it
+or point the cut list at the next take number.
+
+So an agent makes an ad by writing those two files and running one command; the bot does the
+playing (`walk`, `hit`, `bot` steps), the shot file the camera and the slow motion, the cut list
+the timing, the captions and the end card. Write the takes' `at` (`collapse`, `blast`) rather
+than seconds, so a cut list still fits after a take is recorded again.
+
+**The end card** (`image` with `badge`): `brand/logo.png` with Google's official *Get it on
+Google Play* badge under it, from <https://play.google.com/intl/en_us/badges/>, saved as
+`brand/google-play-badge.png` (not in the repository yet: `make` stops and says so). Ads may use
+the badge; the store listing video may not (`store: true` cut lists refuse FREE anyway). Add the
+Galaxy Store badge the same way once the game is there.
+
+`make --again` records every take the cut list names again, for a new build (new sounds, art
+or lighting): it moves `raw/<shot>/` aside to `raw/<shot>.old-<time>` first. Takes no shot file
+records (the phone, runs by hand) stay as they are.
+
+### 3.7 Ad packs: what each network gets (2026-12-18)
+
+```
+python tools/media/media.py pack content-work/ads/launch.json [--again]
+```
+
+A campaign file (`content-work/ads/*.json`) names the cut lists (each with `also`: the other
+shapes it should come in), the image folders and the ad text, per network where it differs.
+`pack` makes any video that isn't on disk (`make`; with `--again` it records and remakes all of
+them), renders the other shapes (the video whole over a blurred, darker fill of itself, so no
+caption is cropped), and writes `content-work/media/ads/<name>/`:
+
+- `google/`, `tiktok/`, `meta/`, `youtube/`: `videos/` and `images/` holding only what passes
+  that network's checks (`NETWORKS` in `media.py`: shapes, seconds, MB, sound), and `text.txt`
+  with the headlines, descriptions or ad texts that fit its limits and the Play link with an
+  install referrer per network (`utm_source=tiktok`, …), so Play Console's acquisition report
+  shows which network brought an install;
+- `CHECKLIST.md`: per network, where in its ads manager it all goes, the files, the text, what
+  was left out and why, and the gaps (a shape no video comes in);
+- `manifest.json`: the same for scripts.
+
+What stays manual, and why:
+
+| Step | Why not automated |
+|---|---|
+| Uploading to YouTube | The YouTube Data API locks uploads from an unaudited API project to private, and the audit takes weeks. Google Ads uploads a video file to the linked channel as unlisted itself, so the ads don't need it; the Shorts and the trailer go up through YouTube Studio. |
+| Creating campaigns (Google Ads, TikTok, Meta) | Each spends money and accepts terms: Oeds presses. The Google Ads API needs an approved developer token, TikTok's and Meta's marketing APIs an app review; not worth it for one launch burst. An agent can fill the forms in Chrome from the pack; Oeds picks the files in the upload dialog and presses Publish. |
+| Picking the winners | A few days of each network's numbers; then cut the losers (`marketing.md` §4). |
+
+**The ad concepts** (`edits/ad-concept-*.json`, 1080×1920; reworked 2026-12-19 to the rules in §3.8):
+1 *One hit* (17 s): the X hit on `shots/ad-one-hit.json` (the `one-hit` shot with the X painted) and
+the collapse at 0.3× with ONE HIT. then WHOLE BUILDING., then four more collapses in quick cuts.
+2 *Where would you hit it?* (16 s): lettered rings (`marks`) pop up over the `one-hit` take while it
+plays, all three on the ground storey: A the left wall (the player hits it first: it stays standing,
+red), B the right wall, C the column (it brings the building down, green): failure, then success;
+round 2 (`fall-port-02-office`) stops before the answer with YOUR TURN (A and B its two columns, C
+its right wall). A quiz only offers spots on the ground storey: in the game the weak point is
+always down there, and a ring higher up looks wrong to anyone who plays (Oeds, 2026-12-20).
+3 *Two phones* needs takes made by hand: two phones online recorded with `adb shell screenrecord`
+(§3.5) as `raw/two-phones/host.mp4` and `guest.mp4`, plus 4 s of hands on the phones as `hands.mp4`;
+until they are there `make` stops and names the missing file (`-standin` is a version without them).
+4 *It escalated* (22 s) opens on the tower blast, then climbs from the shack (day 1) to the tower
+(day 7). 5 *Meet the crew* (21 s) strings five actions, each cut to its payoff. 6 *Wrong spot*
+(18 s): the fail hook, HIT THE WALL? STILL STANDING. then HIT THE X. WHOLE BUILDING.; it runs beside
+1, which opens on the payoff, so the campaign shows which opening works. Every take they use is
+one the Clip Lab records.
+
+### 3.8 What makes an install ad work (research, 2026-12-19)
+
+From the ad platforms' own guidance and the 2025 creative reports (the research and its sources:
+<https://claude.ai/artifact/8XGZeJMurXm3fW1szdoxGe>). Most numbers are the platforms' own and
+correlational, so they are direction, not law; the campaign's own numbers decide.
+
+| Rule | Why | Checked |
+|---|---|---|
+| Play, and the best moment, in the first 2-3 s; no still or walk-up first | Google App campaigns: grab interest in 2-3 s; TikTok: say what it is in 3 s | opens on a take, freeze ≤ 1 s |
+| 2 cuts in the first 5 s, 5 or more scenes | Google: successful app ads average 2+ cuts in 5 s; TikTok gaming: 5+ scenes, +171% conversions | yes |
+| Text from the first second; it must work muted | TikTok gaming: text in the first 7 s, +43%; Google: some placements play muted | yes |
+| The game's name on screen from the start (`logo`) | Google ABCD: brand in the first 5 s (ABCD ads +30% short-term sales likelihood) | yes |
+| End on the store badge and a request: PLAY FREE NOW | TikTok: a text call to action, +152% | badge and text |
+| 15-30 s, in several lengths and every shape | Google: 15-30 s, a variety; TikTok: 21-34 s, +280% | 15-30 s |
+| A fail or challenge hook beside the satisfying one | AppsFlyer 2025: casual ads ending on a failure +65% installs per impression on social; failure-then-success 4× in hyper-casual; challenge ads 13% vs 6% day-7 | no |
+| Only the game's real play | CHI PLAY 2024: ads showing another game lose trust and players; regulators act | no |
+| Make many, cut the losers after 3-4 days | AppsFlyer: the top 2% of gaming ads take 53% of spend; Google takes 20 videos | no |
+
+`edit` prints the checked rules an ad misses (an ad: a cut list whose last segment has a `badge`);
+`pack` lists them in `CHECKLIST.md` under *Ad rules missed*.
 
 ## 4. Session plan, 2026-10-23
 

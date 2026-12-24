@@ -66,6 +66,7 @@ namespace Demolition
         /// <summary>The child that holds the sprite and leans with the stress; paint on the block hangs under it.</summary>
         public Transform Visual => _visual;
         public float HealthFraction => _resolvedMaxHealth > 0f ? Mathf.Clamp01(_health / _resolvedMaxHealth) : 0f;
+        internal float Health => _health;
 
         private readonly List<Vector2Int> _coords = new List<Vector2Int>();
         private DestructibleBuilding _building;
@@ -218,6 +219,8 @@ namespace Demolition
 
             if (_health <= 0f)
                 Destroyed();
+            else if (IsStanding)
+                _building.OnBlockDamaged(this);
         }
 
         /// <summary>Client: the host's health for this block (fraction of its maximum). At 0
@@ -231,6 +234,8 @@ namespace Demolition
             RefreshColor();
             if (fraction <= 0f)
                 Destroyed();
+            else if (IsStanding)
+                _building.OnBlockDamaged(this);
         }
 
         /// <summary>Destroy the block outright — glass panes on impact.</summary>

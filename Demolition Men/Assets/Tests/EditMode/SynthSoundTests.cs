@@ -19,8 +19,9 @@ namespace Demolition.Tests
                 SynthSound.Sweep(0.12f, 1046f, 1046f, square: true),
                 SynthSound.Noise(0.35f, 5, 0.9f, 0.6f, highPass: true),
                 SynthSound.Noise(0.3f, 6, 0.4f, 0.4f, grain: 0.7f),
+                SynthSound.Creak(1f, 7),
             };
-            float[] lengths = { 0.2f, 1.5f, 0.4f, 0.8f, 0.9f, 0.6f, 0.4f, 0.12f, 0.35f, 0.3f };
+            float[] lengths = { 0.2f, 1.5f, 0.4f, 0.8f, 0.9f, 0.6f, 0.4f, 0.12f, 0.35f, 0.3f, 1f };
             for (int s = 0; s < sounds.Length; s++)
             {
                 Assert.AreEqual((int)(lengths[s] * SynthSound.SampleRate), sounds[s].Length);
