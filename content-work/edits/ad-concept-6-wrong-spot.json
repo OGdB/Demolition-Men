@@ -1,0 +1,91 @@
+{
+  "out": "content-work/media/edits/ad-concept-6-wrong-spot.mp4",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 60,
+  "logo": "brand/logo.png",
+  "music": "Demolition Men/Assets/Sounds/Music/Summon the Rawk.ogg",
+  "musicVolume": 0.3,
+  "segments": [
+    {
+      "file": "content-work/media/raw/ad-one-hit/take1.mp4",
+      "start": 0.35,
+      "end": 2.75,
+      "zoom": 1.6,
+      "x": 0.58,
+      "y": 0.5,
+      "texts": [
+        {
+          "text": "HIT THE WALL?",
+          "to": 1.2
+        },
+        {
+          "text": "STILL STANDING.",
+          "from": 1.2
+        }
+      ]
+    },
+    {
+      "file": "content-work/media/raw/ad-one-hit/take1.mp4",
+      "start": 6.25,
+      "end": 8.85,
+      "zoom": 1.6,
+      "x": 0.58,
+      "y": 0.5,
+      "texts": [
+        {
+          "text": "HIT THE X.",
+          "to": 0.6
+        },
+        {
+          "text": "WHOLE BUILDING.",
+          "from": 0.6
+        }
+      ]
+    },
+    {
+      "file": "content-work/media/raw/fall-town-02-rowhouse/take1.mp4",
+      "at": "collapse",
+      "before": 0.4,
+      "after": 1.9,
+      "text": "FIND THE WEAK POINT",
+      "zoom": 1.4,
+      "x": 0.56,
+      "y": 0.52
+    },
+    {
+      "file": "content-work/media/raw/fall-port-02-office/take1.mp4",
+      "at": "collapse",
+      "before": 1.1,
+      "after": 2.4,
+      "text": "ADD DYNAMITE",
+      "zoom": 1.4,
+      "x": 0.56,
+      "y": 0.52
+    },
+    {
+      "file": "content-work/media/raw/tower/take1.mp4",
+      "at": "collapse",
+      "before": 0.5,
+      "after": 3.5,
+      "text": "BRING IT ALL DOWN"
+    },
+    {
+      "image": "brand/logo.png",
+      "badge": "brand/google-play-badge.png",
+      "seconds": 3.0,
+      "texts": [
+        {
+          "text": "CAN YOU FIND IT?",
+          "to": 1.5
+        },
+        {
+          "text": "PLAY FREE NOW",
+          "from": 1.5
+        }
+      ]
+    }
+  ]
+}
