@@ -273,10 +273,10 @@ namespace Demolition
             if (_opaqueSprites.TryGetValue(sprite, out bool opaque))
                 return opaque;
             float area = 0f;
-            int shapes = sprite.GetPhysicsShapeCount();
+            int shapes = sprite.GetPhysicsOutlineCount();
             for (int i = 0; i < shapes; i++)
             {
-                sprite.GetPhysicsShape(i, _shapePoints);
+                sprite.GetPhysicsOutline(i, _shapePoints);
                 float twice = 0f; // shoelace formula
                 for (int p = 0; p < _shapePoints.Count; p++)
                 {
