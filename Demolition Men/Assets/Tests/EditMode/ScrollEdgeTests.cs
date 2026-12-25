@@ -90,5 +90,33 @@ namespace Demolition.Tests
             edge.Tick(0.1f, 60f);
             Assert.AreEqual(60f - ScrollEdge.PushDistance, edge.Left, 0.001f);
         }
+
+        [Test]
+        public void View_HoldsTheFrontPlayerLeftOfTheMiddle()
+        {
+            var edge = new ScrollEdge(0f, 2f);
+            edge.Tick(0.1f, 100f);
+            float view = edge.ViewLeft(edge.Left, 32f, 100f, 100f);
+            Assert.AreEqual(100f - 32f * ScrollEdge.HoldFront, view, 0.001f);
+            Assert.AreEqual(view, edge.ViewLeft(view, 32f, 98f, 98f), 0.001f, "a few steps back leave it where it is");
+            Assert.AreEqual(90f - 32f * ScrollEdge.HoldBack, edge.ViewLeft(view, 32f, 90f, 90f), 0.001f, "further back it follows");
+        }
+
+        [Test]
+        public void View_NeverStartsLeftOfTheEdge_NorPastWhereItStopsForTheFinish()
+        {
+            var edge = new ScrollEdge(0f, 2f, 130f);
+            edge.Tick(0.1f, 100f);
+            Assert.AreEqual(edge.Left, edge.ViewLeft(90f, 32f, edge.Left + 1f, edge.Left + 1f), 0.001f);
+            Assert.AreEqual(130f - ScrollEdge.PushDistance, edge.ViewLeft(90f, 32f, 125f, 125f), 0.001f);
+        }
+
+        [Test]
+        public void View_KeepsThePartnerBehindInIt()
+        {
+            var edge = new ScrollEdge(0f, 2f);
+            edge.Tick(0.1f, 100f);
+            Assert.AreEqual(85f - ScrollEdge.RearRoom, edge.ViewLeft(88f, 32f, 100f, 85f), 0.001f);
+        }
     }
 }
