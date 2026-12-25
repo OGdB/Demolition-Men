@@ -21,6 +21,13 @@ namespace Demolition.Run
 
         /// <summary>The edge starts here at the furthest left: nothing to see left of the level.</summary>
         public const float LevelLeft = -0.5f;
+        /// <summary>The view keeps the front player between these shares of its width from the left
+        /// (<see cref="ViewLeft"/>): running on at <see cref="HoldFront"/>, so most of the screen shows
+        /// what's ahead; running back, it stays put until they reach <see cref="HoldBack"/>.</summary>
+        public const float HoldFront = 0.36f, HoldBack = 0.22f;
+        /// <summary>How much the view shows behind the rear player.</summary>
+        public const float RearRoom = 2f;
+
         /// <summary>How far behind the spawn the edge starts.</summary>
         public const float SpawnRoom = 10.6f;
 
@@ -38,6 +45,8 @@ namespace Demolition.Run
         public float Speed { get; set; }
         /// <summary>The finish line's x: the edge stops with the finish on the push line.</summary>
         public float FinishX { get; set; }
+        /// <summary>A gate the players can't pass yet: the edge waits with it on the push line.</summary>
+        public float HoldX { get; set; } = float.PositiveInfinity;
 
         public ScrollEdge(float left, float speed, float finishX = float.PositiveInfinity)
         {
@@ -80,7 +89,18 @@ namespace Demolition.Run
                 next = Mathf.Min(_hostLeft, next + CatchUpSpeed * deltaTime);
                 Pushed = true;
             }
-            Left = Mathf.Max(Left, Mathf.Min(next, FinishX - PushDistance));
+            Left = Mathf.Max(Left, Mathf.Min(next, Mathf.Min(FinishX, HoldX) - PushDistance));
+        }
+
+        /// <summary>Where a view <paramref name="width"/> across should start, now starting at
+        /// <paramref name="view"/>. Only a view, no rule: it runs ahead of the edge while there is
+        /// room behind the players, and never starts left of it, so once the edge catches up the
+        /// side of the screen is the edge of play.</summary>
+        public float ViewLeft(float view, float width, float frontX, float rearX)
+        {
+            float left = Mathf.Clamp(view, frontX - width * HoldFront, frontX - width * HoldBack);
+            left = Mathf.Min(left, Mathf.Min(rearX - RearRoom, FinishX - PushDistance));
+            return Mathf.Max(left, Left);
         }
     }
 }

@@ -536,16 +536,16 @@ namespace Demolition.Run
                 return;
             RunController.Player player = _run.Players[index];
             bool hints = !player.Health.IsProxy; // the other device's player: its controls aren't ours to show
-            string switchKeys = Key(player, InputGlyphs.Swap, "TAP SWAP");
+            string switchKeys = Key(player, InputGlyphs.Swap, string.Empty); // a touchscreen has none
             switch (kind)
             {
                 case PickupKind.Dynamite:
-                    _panels[index].Toast.text = $"+{amount} TNT" + (hints ? $"   {Key(player, InputGlyphs.Tnt, "TAP TNT")} TO THROW" : string.Empty);
+                    _panels[index].Toast.text = $"+{amount} TNT" + (hints ? $"   {Key(player, InputGlyphs.Tnt, "SWIPE")} TO THROW" : string.Empty);
                     break;
                 case PickupKind.Axe:
                 case PickupKind.WreckingBall:
                     _panels[index].Toast.text = $"{WeaponName(kind == PickupKind.Axe ? WeaponType.Axe : WeaponType.WreckingBall)} x{amount}" +
-                                                (hints ? $"   {switchKeys} TO SWITCH" : string.Empty);
+                                                (hints && switchKeys.Length > 0 ? $"   {switchKeys} TO SWITCH" : string.Empty);
                     break;
                 default:
                     _panels[index].Toast.text = "PARTNER RESURRECTED!";
@@ -562,6 +562,8 @@ namespace Demolition.Run
                 return;
             Vector2 local = ToCanvas(player.Transform.position + Vector3.up * 3.2f);
             local.y = Mathf.Max(local.y, AboveHead(player).y + HealthBarSize.y + 6f); // clear of the health bar when zoomed out
+            if (_signs != null) // the tutorial's sign is there: under the feet
+                local.y = ToCanvas(player.Transform.position).y - 100f; // past the kerb, where it reads
             ((RectTransform)panel.Toast.transform).anchoredPosition = local + _root.rect.size * 0.5f;
         }
 

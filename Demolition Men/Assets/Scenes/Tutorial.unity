@@ -294,6 +294,10 @@ Transform:
   - {fileID: 1077720015}
   - {fileID: 32514385}
   - {fileID: 992211191}
+  - {fileID: 992211201}
+  - {fileID: 362225571}
+  - {fileID: 362225581}
+  - {fileID: 1086775371}
   - {fileID: 1681673216}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -551,7 +555,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4346623599156583224, guid: 4ded0428bfedb334ea6045ed081f95cb, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 27.631
+      value: 39.631
       objectReference: {fileID: 0}
     - target: {fileID: 4346623599156583224, guid: 4ded0428bfedb334ea6045ed081f95cb, type: 3}
       propertyPath: m_LocalPosition.y
@@ -692,7 +696,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialPrompt
   message: 'DYNAMITE
 
-    {TNT} throws it: aim at the base of a building.'
+    {TNT} throws it. Nothing but TNT opens this gate: throw some and stay clear of the blast!'
+  touchMessage: Swipe on the right of the screen. The TNT goes the way your finger went; hold it there to aim first.
   chargesAction: 0
 --- !u!1001 &410537503
 PrefabInstance:
@@ -1782,7 +1787,7 @@ MonoBehaviour:
 
     Hold {HIT} to smash your way through.
 
-    Grab the AXE: {SWAP} switches weapons.'
+    Grab the AXE: you swing the weapon you picked up last.'
   chargesAction: 0
 --- !u!1 &925040993
 GameObject:
@@ -2191,7 +2196,7 @@ GameObject:
   - component: {fileID: 1077720015}
   - component: {fileID: 1077720016}
   m_Layer: 0
-  m_Name: Prompt 100
+  m_Name: Prompt 99
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2206,7 +2211,7 @@ Transform:
   m_GameObject: {fileID: 1077720014}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 100, y: 0, z: 0}
+  m_LocalPosition: {x: 99, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2239,7 +2244,7 @@ GameObject:
   - component: {fileID: 1086775353}
   - component: {fileID: 1086775354}
   m_Layer: 0
-  m_Name: Prompt 62
+  m_Name: Prompt 74
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2254,7 +2259,7 @@ Transform:
   m_GameObject: {fileID: 1086775352}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 62, y: 0, z: 0}
+  m_LocalPosition: {x: 74, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2287,7 +2292,7 @@ GameObject:
   - component: {fileID: 1086775361}
   - component: {fileID: 1086775362}
   m_Layer: 0
-  m_Name: Prompt 70
+  m_Name: Prompt 82
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2302,7 +2307,7 @@ Transform:
   m_GameObject: {fileID: 1086775360}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 70, y: 0, z: 0}
+  m_LocalPosition: {x: 82, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2322,7 +2327,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialPrompt
   message: 'ACTION
 
-    Smashing fills your ACTION meter. Here''s a full one: {ACTION} lets it rip on the tower!'
+    Smashing fills your ACTION meter. Here''s a full one: {ACTION} lets it rip. The gate past the tower only opens once you do!'
+  touchMessage: The gold button over HIT. It is only there while the meter is full.
   chargesAction: 1
 --- !u!50 &1123219455 stripped
 Rigidbody2D:
@@ -119363,7 +119369,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4128663455101426186, guid: 1e9e7bafd44e7734d8f612becd48a46a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 47.96
+      value: 59.96
       objectReference: {fileID: 0}
     - target: {fileID: 4128663455101426186, guid: 1e9e7bafd44e7734d8f612becd48a46a, type: 3}
       propertyPath: m_LocalPosition.y
@@ -120313,6 +120319,239 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: eb553efe8038082469faaf7f2f982d19, type: 3}
+--- !u!1 &362225570
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 362225571}
+  - component: {fileID: 362225572}
+  m_Layer: 0
+  m_Name: Prompt 59
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &362225571
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362225570}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 59, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 73022410}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &362225572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362225570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91bf9e256feee1547852413cb9019286, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialPrompt
+  message: 'BIG BANG
+
+    TNT at the foot of a building brings the rest down with it.'
+  touchMessage: 
+  chargesAction: 0
+--- !u!1 &362225580
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 362225581}
+  - component: {fileID: 362225582}
+  - component: {fileID: 362225583}
+  m_Layer: 0
+  m_Name: TNT Gate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &362225581
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362225580}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 60, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 73022410}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &362225582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362225580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78cde0b66f9b47d6bfab2a8d1647df23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialGate
+  key: 0
+  reach: 10
+--- !u!114 &362225583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362225580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b25a48258ce4bc79554499a8a83ef32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialGateView
+--- !u!1 &1086775370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1086775371}
+  - component: {fileID: 1086775372}
+  - component: {fileID: 1086775373}
+  m_Layer: 0
+  m_Name: Action Gate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1086775371
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1086775370}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 100, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 73022410}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1086775372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1086775370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78cde0b66f9b47d6bfab2a8d1647df23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialGate
+  key: 1
+  reach: 17
+--- !u!114 &1086775373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1086775370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b25a48258ce4bc79554499a8a83ef32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Demolition::Demolition.Run.TutorialGateView
+--- !u!1001 &992211200
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 73022410}
+    m_Modifications:
+    - target: {fileID: 4171497269856581183, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_Name
+      value: Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 5921544143652039461, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: amount
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 62.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5312519
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+--- !u!4 &992211201 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7157865713744278397, guid: 3de564e561acff847a5392084ea8bdf3, type: 3}
+  m_PrefabInstance: {fileID: 992211200}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

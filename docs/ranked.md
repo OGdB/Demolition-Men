@@ -16,6 +16,11 @@ server's level. Deploy the server with the build that carries version 5.
 own gives way by itself within a second (`roadmap.md` D30), logged as crumble. The referee works out
 which blocks those are from its own copy of the building. Not yet checked with a real log. Deploy the
 server with the build that carries version 6.
+**2026-12-25:** rules version 7: TNT is thrown any way it is aimed, and the next stick needn't wait for
+the last to go off (`roadmap.md` D31). The log format is the same. A stick now has to go off within
+reach of its throw and its fall, where a flat 20 units turned down an honest throw off a tall roof, and
+one still in the air when its thrower goes out of play counts. Not yet checked with a real log. Deploy the
+server with the build that carries version 7.
 - **Models** (`Ranked/Model/`, EditMode tests): the run log (`RunLog`), its seal (`Seal`), the
   numbers it's checked with (`RankedRules`), the referee (`RunVerifier`), the day's pick
   (`RankedDay.Pick`), names (`PlayerName`), the server's messages (`RankedApi`).
@@ -132,7 +137,7 @@ blocks.
 | A better time | The log's time is the finish's: it's what the board sorts ties by and shows. |
 | A log made up on the spot | A run can't be longer than the time since its attempt began (the game's clock only runs behind the real one). |
 | Dodging a penalty | A pose behind the camera past the out-of-bounds grace, or down a pit, without an **out** event. The edge is the game's own `ScrollEdge`, run from the log's poses: it doesn't depend on the device's screen or zoom, so every player is held to the same line, and a wider screen has no more room behind it (roadmap D27). |
-| Extra dynamite | Throws only after dynamite pickups (positions in the layout; they fall straight down from there) were taken within reach; one stick out at a time. |
+| Extra dynamite | Throws only after dynamite pickups (positions in the layout; they fall straight down from there) were taken within reach; each stick goes off once, within its fuse and no further from its throw than its speed and its fall take it. |
 | Free actions | The server keeps each player's `ActionMeter` from its own replay; an action starts only on a full meter, once at a time, and strikes within reach. |
 | Actions that pick a better spot | What a strike chooses in the world is held to the game's own choice (`ActionStrikes.Pick`), from the replay's standing blocks: at most `ActionCall.MaxSpots` charges, on the footing of the nearest building ahead and not close together, each wrecking one block and going off once; the crane's and the radio's spot the first solid thing under the strike; the pallet, which falls straight down its spot's column, landing on the first thing there, never under something standing. |
 | Claiming an online partner's slack | Online, the partner's hits and pose get a network's slack. A run is only online with a partner on its attempt (the host names it at `/start`). A made-up partner is a new player, and new players per IP are limited; the partner's rates stay held to the clips. |

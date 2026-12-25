@@ -6,14 +6,46 @@ namespace Demolition.Tests
     public class InputSourceTests
     {
         [Test]
-        public void TouchTap_ShorterThanAFrame_StillJumps()
+        public void TouchFlickUp_ShorterThanAFrame_StillJumps()
         {
             var touch = new TouchInputSource();
-            touch.SetJump(true);
-            touch.SetJump(false);
+            touch.Steer(Vector2.up);
+            touch.Steer(Vector2.zero);
             PlayerInputFrame frame = touch.Read();
             Assert.IsTrue(frame.JumpPressed && frame.JumpReleased);
             Assert.IsFalse(touch.Read().JumpPressed, "a press is read once");
+        }
+
+        [Test]
+        public void TouchStick_JumpsOncePerPushUp_AndNotFromRunningWithAHighThumb()
+        {
+            var touch = new TouchInputSource();
+            touch.Steer(new Vector2(0.87f, 0.5f)); // 30 degrees up
+            PlayerInputFrame running = touch.Read();
+            Assert.IsFalse(running.JumpPressed || running.JumpHeld);
+            Assert.AreEqual(1f, running.Move.x);
+
+            touch.Steer(new Vector2(0.7f, 0.7f));
+            PlayerInputFrame jumping = touch.Read();
+            Assert.IsTrue(jumping.JumpPressed && jumping.JumpHeld);
+            Assert.AreEqual(1f, jumping.Move.x, "a jump at an angle keeps its run");
+            touch.Steer(new Vector2(0.85f, 0.5f));
+            Assert.IsTrue(touch.Read().JumpHeld, "the thumb sinks a little: still the same jump");
+            touch.Steer(new Vector2(0.7f, 0.7f));
+            Assert.IsFalse(touch.Read().JumpPressed);
+            touch.Steer(new Vector2(1f, 0.1f));
+            Assert.IsTrue(touch.Read().JumpReleased);
+
+            touch.Steer(new Vector2(-0.2f, 0.95f));
+            Assert.AreEqual(0f, touch.Read().Move.x, "a crooked push up goes straight up");
+        }
+
+        [Test]
+        public void TouchStick_FarEnoughUpToJump_IsFarEnoughToGrabALadder()
+        {
+            // PlayerMotor climbs instead of jumping where the stick is past its GrabAt.
+            string motor = System.IO.File.ReadAllText("Assets/Scripts/Demolition/Player/Controller/PlayerMotor.cs");
+            StringAssert.Contains($"GrabAt = {TouchInputSource.JumpAt.ToString(System.Globalization.CultureInfo.InvariantCulture)}f;", motor);
         }
 
         [Test]
@@ -21,7 +53,7 @@ namespace Demolition.Tests
         {
             var touch = new TouchInputSource();
             touch.SetAttack(true);
-            touch.Move = new Vector2(0.5f, 0f);
+            touch.Steer(new Vector2(0.5f, 0f));
             Assert.IsTrue(touch.Read().AttackHeld);
             Assert.IsTrue(touch.Read().AttackHeld);
             touch.Release();
@@ -88,11 +120,44 @@ namespace Demolition.Tests
         }
 
         [Test]
+        public void TouchSwipe_AimsWhileItLasts_ThrowsOnce_AndNotWhenTakenBack()
+        {
+            var touch = new TouchInputSource { Aim = Vector2.up };
+            PlayerInputFrame aiming = touch.Read();
+            Assert.AreEqual(Vector2.up, aiming.Aim);
+            Assert.IsFalse(aiming.DynamitePressed);
+            touch.Throw();
+            PlayerInputFrame thrown = touch.Read();
+            Assert.IsTrue(thrown.DynamitePressed);
+            Assert.AreEqual(Vector2.up, thrown.Aim);
+            PlayerInputFrame after = touch.Read();
+            Assert.IsFalse(after.DynamitePressed);
+            Assert.AreEqual(Vector2.zero, after.Aim);
+
+            touch.Aim = Vector2.right;
+            touch.Aim = Vector2.zero; // the finger went back to where it started
+            touch.Throw();
+            Assert.IsFalse(touch.Read().DynamitePressed);
+        }
+
+        [Test]
+        public void ThrowAim_AFlatSwipeIsTheOldThrow_AndTheRestTurnsIt()
+        {
+            Vector2 old = new Vector2(400f, 400f / 3f).normalized;
+            Assert.AreEqual(0f, Vector2.Distance(old, ThrowAim.Direction(Vector2.zero, 1)), 1e-5f);
+            Assert.AreEqual(0f, Vector2.Distance(old, ThrowAim.Direction(new Vector2(3f, 0f), -1)), 1e-5f, "aimed, facing doesn't matter");
+            Assert.AreEqual(0f, Vector2.Distance(new Vector2(-old.x, old.y), ThrowAim.Direction(Vector2.zero, -1)), 1e-5f);
+            Assert.AreEqual(0f, Vector2.Distance(Vector2.down, ThrowAim.Direction(Vector2.down, 1)), 1e-5f);
+            Assert.AreEqual(-1, ThrowAim.Side(new Vector2(-0.2f, 1f), 1));
+            Assert.AreEqual(1, ThrowAim.Side(Vector2.up, 1), "straight up: the side the player faces");
+        }
+
+        [Test]
         public void Glyphs_FollowTheDevicesInUse()
         {
             const string message = "{JUMP} to jump, hold {HIT} to smash";
             Assert.AreEqual("[SPACE] to jump, hold [Z] to smash", InputGlyphs.Format(message, new[] { InputStyle.Keyboard }));
-            Assert.AreEqual("JUMP to jump, hold HIT to smash", InputGlyphs.Format(message, new[] { InputStyle.Touch }));
+            Assert.AreEqual("PUSH UP to jump, hold HIT to smash", InputGlyphs.Format(message, new[] { InputStyle.Touch }));
             Assert.AreEqual("[SPACE] / (A) to jump, hold [Z] / (X) to smash",
                 InputGlyphs.Format(message, new[] { InputStyle.Gamepad, InputStyle.Keyboard, InputStyle.Gamepad }),
                 "keyboard first, each device once");

@@ -23,6 +23,9 @@ namespace Demolition
         public bool JumpReleased;
         public bool AttackHeld;
         public bool DynamitePressed;
+        /// <summary>Which way the TNT goes: set while aiming, and on the frame of the throw. Zero:
+        /// not aimed, straight ahead.</summary>
+        public Vector2 Aim;
         /// <summary>Fire the action this player carries (its meter must be full).</summary>
         public bool ActionPressed;
         /// <summary>+1 / -1 on the frame the next / previous weapon is requested, otherwise 0.</summary>
@@ -44,6 +47,7 @@ namespace Demolition
             JumpReleased = a.JumpReleased || b.JumpReleased,
             AttackHeld = a.AttackHeld || b.AttackHeld,
             DynamitePressed = a.DynamitePressed || b.DynamitePressed,
+            Aim = a.Aim != Vector2.zero ? a.Aim : b.Aim,
             ActionPressed = a.ActionPressed || b.ActionPressed,
             WeaponCycle = a.WeaponCycle != 0 ? a.WeaponCycle : b.WeaponCycle,
             Zoom = a.Zoom + b.Zoom,

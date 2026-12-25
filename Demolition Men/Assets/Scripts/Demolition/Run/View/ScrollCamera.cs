@@ -5,15 +5,17 @@ using UnityEngine;
 namespace Demolition.Run
 {
     /// <summary>
-    /// The level camera. Its left edge is <see cref="Edge"/>, the rule the run judges
-    /// out-of-bounds with, and every screen shows the same width of the world from there:
+    /// The level camera. It holds the front player left of the middle, so most of the screen shows
+    /// what's ahead (<see cref="ScrollEdge.ViewLeft"/>), and never shows anything left of
+    /// <see cref="Edge"/>, the rule the run judges out-of-bounds with: once that catches up, it is the
+    /// left of the screen. Every screen shows the same width of the world:
     /// <see cref="ScrollEdge.ViewWidth"/> times the zoom. So a device's shape only decides how much
     /// sky it sees. Screens wider than <see cref="WidestAspect"/> get bars at the sides. The bottom
     /// stays on the authored ground framing, and the framing zooms out so every target stays in
     /// view on the widest screen too: jumping players raise the top, and players below the ground
     /// (sewers) lower the bottom. The players can zoom it a little on top of that (<see cref="Zoom"/>,
     /// unless <see cref="GameConfig.playerZoom"/> is off): out to see upper floors, in as far as the
-    /// framing still holds every target. Zooming only widens ahead and up, and changes no rule.
+    /// framing still holds every target. Zooming changes no rule.
     ///
     /// The run controller decides when it scrolls and which players it frames.
     /// </summary>
@@ -41,6 +43,8 @@ namespace Demolition.Run
         [SerializeField] private float zoomInSpeed = 0.35f;
         [SerializeField] private float zoomOutSpeed = 0.55f;
         [SerializeField] private float verticalFollowSpeed = 2.5f;
+        [Tooltip("Units/s the view follows the front player at, at most: faster than anyone runs, so it only shows when the front player changes.")]
+        [SerializeField] private float followSpeed = 20f;
         [Tooltip("How far past the right edge the framing looks for lower ground (a trench floor ahead).")]
         [SerializeField] private float groundLookAhead = 4f;
 
@@ -53,6 +57,7 @@ namespace Demolition.Run
 
         private readonly List<Transform> _targets = new List<Transform>();
         private float _floorY;
+        private float _left; // of the view, at or right of the edge's
         private float _zoom = 1f;
         // Where framing put the camera; the shake is added on top of it.
         private Vector3 _framed;
@@ -131,13 +136,14 @@ namespace Demolition.Run
 
         private void FrameTargets()
         {
-            float maxX = float.NegativeInfinity;
+            float minX = float.PositiveInfinity, maxX = float.NegativeInfinity;
             float minY = float.MaxValue, maxY = float.MinValue;
             foreach (Transform t in _targets)
             {
                 Vector3 p = t.position;
                 if (FallingIntoPit(p))
                     continue;
+                minX = Mathf.Min(minX, p.x);
                 maxX = Mathf.Max(maxX, p.x);
                 minY = Mathf.Min(minY, p.y);
                 maxY = Mathf.Max(maxY, p.y);
@@ -145,10 +151,12 @@ namespace Demolition.Run
 
             if (Scrolling)
                 Edge.Tick(Time.deltaTime, maxX);
-            if (!float.IsInfinity(maxX))
+            bool any = !float.IsInfinity(maxX);
+            if (any)
                 Frame(maxX, minY, maxY);
-            else
-                PlaceX();
+            if (any && Scrolling)
+                _left = Mathf.MoveTowards(_left, Edge.ViewLeft(_left, HalfWidth * 2f, maxX, minX), followSpeed * Time.deltaTime);
+            PlaceX();
         }
 
         // Below the street with no floor under it: the player is gone (the run takes them out at
@@ -166,7 +174,7 @@ namespace Demolition.Run
             float bottom = Mathf.Min(_floorY, minY - marginBelow);
             if (LowestGround != null)
             {
-                float ground = LowestGround(Edge.Left, Edge.Left + HalfWidth * 2f + groundLookAhead);
+                float ground = LowestGround(_left, _left + HalfWidth * 2f + groundLookAhead);
                 if (!float.IsInfinity(ground))
                     bottom = Mathf.Min(bottom, ground - marginBelow);
             }
@@ -186,22 +194,23 @@ namespace Demolition.Run
             Vector3 pos = transform.position;
             pos.y = Mathf.Lerp(pos.y, bottom + Camera.orthographicSize, Time.deltaTime * verticalFollowSpeed);
             transform.position = pos;
-            PlaceX();
         }
 
-        // The left edge of the screen is the edge of play, however far the view zooms.
+        // The view never shows anything left of the edge of play.
         private void PlaceX()
         {
+            _left = Mathf.Max(_left, Edge.Left);
             Vector3 pos = transform.position;
-            pos.x = Edge.Left + HalfWidth;
+            pos.x = _left + HalfWidth;
             transform.position = pos;
         }
 
         // Straight to the framing, with no zoom or follow in between.
         private void Snap()
         {
+            _left = Edge.Left;
             Camera.orthographicSize = HalfWidth / Camera.aspect;
-            transform.position = new Vector3(Edge.Left + HalfWidth, _floorY + Camera.orthographicSize, transform.position.z);
+            transform.position = new Vector3(_left + HalfWidth, _floorY + Camera.orthographicSize, transform.position.z);
             _framed = transform.position;
         }
 

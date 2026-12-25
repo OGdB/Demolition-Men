@@ -12,8 +12,9 @@ namespace Demolition.Ranked
         /// <summary>4: the device's key on /start, and the stricter replay (charges, headbutts, the crane, the ground).
         /// 5: buildings with their weak point up high in the campaign (the `high` token), so every level from
         /// Town 3 on is laid out anew.
-        /// 6: a badly damaged block that holds up a big part gives way by itself (StructureDefaults.GroanHealth).</summary>
-        public const int Version = 6;
+        /// 6: a badly damaged block that holds up a big part gives way by itself (StructureDefaults.GroanHealth).
+        /// 7: a stick is thrown any way it is aimed, and the next one needn't wait for it to go off.</summary>
+        public const int Version = 7;
 
         // ---------------- Players (Player_1.prefab: PlayerMotor, PlayerCombat; Run.prefab) ----------------
 
@@ -51,6 +52,8 @@ namespace Demolition.Ranked
         /// <summary>A gas tank's and a charge's blast (Dynamite.Detonate) reach this much further than a stick's.</summary>
         public const float GasReach = 1.25f;
         public const float Fuse = 2f;
+        /// <summary>A stick leaves the hand this fast, whatever way it is aimed (PlayerCombat's throwForce for one physics step).</summary>
+        public const float StickSpeed = 8.433f;
 
         // ---------------- Actions (ActionUser, ActionStrikes and each strike's controller) ----------------
 

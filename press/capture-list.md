@@ -44,7 +44,7 @@ bright Town and Port shots lead.
 | 2 | The crane tower leaning, dust rising (Port) | `store-4-tower/take1-a.png` | TOPPLE THE TOWER | yes | yes | Have it |
 | 3 | Both players inside the cannery as it comes down (Port) | `store-2-co-op/take2-c.png` | WRECK IT WITH A FRIEND | yes | yes | Have it; check both players read at thumbnail size |
 | 4 | Dynamite flash on a neon building at night | `store-3-night-tnt/take1-a.png` | BRING DYNAMITE | yes | — | Have it |
-| 5 | Wrecking ball through a glass front, touch controls on | `store-5-wrecking-ball/take1-b.png` | SWING THE WRECKING BALL | — | yes | Have it |
+| 5 | Wrecking ball through a glass front, touch controls on | `store-5-wrecking-ball/take1-b.png` | SWING THE WRECKING BALL | — | yes | Retake: it shows the touch buttons of before 2026-12-25 (JUMP, TNT, SWAP), now gone. |
 | 6 | Level select: three cities, daily, ranked | `stills/level-select.png` | 3 CITIES + A DAILY STREET | — | — | Have it |
 | 7 | Results: three stars, job sheet | `stills/results.png` | WRECK IT ALL FOR 3 STARS | — | — | Have it. Swap for rainbow stars once a run within par is recorded. |
 | 8 | Looks shop on both players | `stills/looks.png` | DRESS UP YOUR CREW | — | — | Have it |

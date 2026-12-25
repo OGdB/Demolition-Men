@@ -1,7 +1,9 @@
 {
     "name": "Demolition.Tests.PlayMode",
     "references": [
-        "Demolition"
+        "Demolition",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "optionalUnityReferences": [
         "TestAssemblies"
