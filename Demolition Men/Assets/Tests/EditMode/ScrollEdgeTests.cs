@@ -50,6 +50,18 @@ namespace Demolition.Tests
         }
 
         [Test]
+        public void WaitsWithAClosedGateOnThePushLine_AndGoesOnOnceItOpens()
+        {
+            var edge = new ScrollEdge(10f, 2f, 100f) { HoldX = 60f };
+            Run(edge, 60f, 59f);
+            Assert.AreEqual(60f - ScrollEdge.PushDistance, edge.Left, 0.001f);
+
+            edge.HoldX = float.PositiveInfinity;
+            Run(edge, 5f, 59f);
+            Assert.AreEqual(60f - ScrollEdge.PushDistance + 10f, edge.Left, 0.01f);
+        }
+
+        [Test]
         public void StopsWithTheFinishOnThePushLine_AndNeverGoesBack()
         {
             var edge = new ScrollEdge(10f, 2f, 100f);

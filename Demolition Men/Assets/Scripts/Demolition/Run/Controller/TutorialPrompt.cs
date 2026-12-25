@@ -14,11 +14,14 @@ namespace Demolition.Run
 
         [Tooltip("First line: the sign's heading. {MOVE} {JUMP} {HIT} {TNT} {ACTION} {SWAP} become the buttons of the devices in use.")]
         [TextArea(2, 5)] [SerializeField] private string message;
+        [Tooltip("Another line for a player on a touchscreen, whose controls take more telling.")]
+        [TextArea(1, 3)] [SerializeField] private string touchMessage;
         [Tooltip("Players passing this marker get a full action meter (the stretch about actions).")]
         [SerializeField] private bool chargesAction;
 
         public static IReadOnlyList<TutorialPrompt> All => _all;
         public string Message => message;
+        public string TouchMessage => touchMessage;
         public bool ChargesAction => chargesAction;
         public Vector2 Position => transform.position;
 

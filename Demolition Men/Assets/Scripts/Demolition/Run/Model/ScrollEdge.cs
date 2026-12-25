@@ -45,6 +45,8 @@ namespace Demolition.Run
         public float Speed { get; set; }
         /// <summary>The finish line's x: the edge stops with the finish on the push line.</summary>
         public float FinishX { get; set; }
+        /// <summary>A gate the players can't pass yet: the edge waits with it on the push line.</summary>
+        public float HoldX { get; set; } = float.PositiveInfinity;
 
         public ScrollEdge(float left, float speed, float finishX = float.PositiveInfinity)
         {
@@ -87,7 +89,7 @@ namespace Demolition.Run
                 next = Mathf.Min(_hostLeft, next + CatchUpSpeed * deltaTime);
                 Pushed = true;
             }
-            Left = Mathf.Max(Left, Mathf.Min(next, FinishX - PushDistance));
+            Left = Mathf.Max(Left, Mathf.Min(next, Mathf.Min(FinishX, HoldX) - PushDistance));
         }
 
         /// <summary>Where a view <paramref name="width"/> across should start, now starting at

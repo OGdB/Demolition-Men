@@ -48,6 +48,9 @@ namespace Demolition.Actions
         private float _coffeeUntil, _vestUntil, _boostUntil;
         private readonly HashSet<TutorialPrompt> _charged = new HashSet<TutorialPrompt>();
 
+        /// <summary>A player's action struck (on the device that decides it).</summary>
+        public static event System.Action<ActionUser> Struck;
+
         public ActionInfo Info { get; private set; }
         public ActionMeter Meter { get; private set; }
         public int PlayerIndex { get; private set; }
@@ -238,6 +241,7 @@ namespace Demolition.Actions
             RunRecorder.ActionStruck(PlayerIndex, kind, at, facing, spots);
             Send(ActionPhase.Struck, at, facing, spots);
             ActionStrikes.Run(this, kind, at, facing, authoritative: true, spots);
+            Struck?.Invoke(this);
         }
 
         private void Send(ActionPhase phase, Vector2 at = default, int facing = 1, Vector2[] spots = null) =>

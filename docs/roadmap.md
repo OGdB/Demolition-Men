@@ -158,7 +158,10 @@ The described game, playable start to finish with today's content. Code lives in
 - ✅ **Tutorial** rebuilt: `TutorialPrompt` markers each start a stretch whose sign travels
   over the front player and then stays at the next marker as a boundary post (move/jump,
   smash + axe, supports, dynamite, keep up, finish), with the buttons of the devices in use. An axe and dynamite sit where the hints teach them, the camera
-  scrolls slower (0.9), par is 90 s, and the results screen's NEXT goes to Level 1.
+  scrolls slower (0.9), par is 90 s, and the results screen's NEXT goes to Level 1. **2026-12-25:**
+  two steel gates teach the moves by doing them (Oeds): the first opens only for TNT, the second,
+  past the tower, only once a player has fired their action. Out of sticks there, another crate
+  drops, the meter stays full and the camera waits, so nobody gets stuck.
 - **Done when:** a 3-minute Level 1 can be finished solo and co-op. You can lose by falling
   behind, recover inside 3 seconds, and see a grade. A weak-point collapse visibly
   outscores grinding the same blocks.

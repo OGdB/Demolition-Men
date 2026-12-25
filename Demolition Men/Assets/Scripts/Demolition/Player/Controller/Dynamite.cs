@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Demolition.Ranked;
+using Demolition.Run;
 using UnityEngine;
 
 namespace Demolition
@@ -135,7 +136,8 @@ namespace Demolition
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (explodeOnContact && !_exploded && !Cosmetic && other.GetComponentInParent<BuildingBlock>() != null)
+            if (explodeOnContact && !_exploded && !Cosmetic
+                && (other.GetComponentInParent<BuildingBlock>() != null || other.GetComponent<TutorialGate>() != null))
                 Explode();
         }
 

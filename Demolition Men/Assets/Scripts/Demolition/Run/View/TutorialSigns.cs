@@ -19,6 +19,7 @@ namespace Demolition.Run
         private sealed class Sign
         {
             public string Template;
+            public string TouchTemplate; // with the line for a touchscreen
             public string Text;
             public RectTransform Root;
             public CanvasGroup Group;
@@ -65,14 +66,15 @@ namespace Demolition.Run
             {
                 markers.Add(prompt.Position.x);
                 _groundY.Add(prompt.Position.y);
-                _signs.Add(Build(prompt.Message));
+                _signs.Add(Build(prompt.Message, prompt.TouchMessage));
             }
             _trail = new TutorialTrail(markers);
         }
 
-        private Sign Build(string template)
+        private Sign Build(string template, string touchLine)
         {
             var sign = new Sign { Template = template ?? string.Empty };
+            sign.TouchTemplate = string.IsNullOrEmpty(touchLine) ? sign.Template : sign.Template + "\n" + touchLine;
             sign.Root = UiFactory.Rect(_root, "Sign", Vector2.zero, Vector2.zero, Vector2.zero);
             sign.Root.pivot = new Vector2(0.5f, 0f); // the tail's tip: it pops up from there
             sign.Group = sign.Root.gameObject.AddComponent<CanvasGroup>();
@@ -230,7 +232,8 @@ namespace Demolition.Run
         // Size the plate around the text; only when the text changes (another device).
         private void Layout(Sign sign)
         {
-            string text = Compose(InputGlyphs.Format(sign.Template, _styles));
+            string template = _styles.Contains(InputStyle.Touch) ? sign.TouchTemplate : sign.Template;
+            string text = Compose(InputGlyphs.Format(template, _styles));
             if (text == sign.Text)
                 return;
             sign.Text = text;

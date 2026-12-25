@@ -294,6 +294,8 @@ namespace Demolition.Run
 
             if (_camera != null && finish != null)
                 _camera.Edge.FinishX = finish.X;
+            if (_camera != null)
+                _camera.Edge.HoldX = TutorialGate.FirstX;
 
             if (!NetRole.IsClient && !Held)
                 State.Tick(Time.deltaTime);
