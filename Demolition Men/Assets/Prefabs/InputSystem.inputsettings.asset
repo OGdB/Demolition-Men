@@ -18,6 +18,7 @@ MonoBehaviour:
   - Mouse
   - Touchscreen
   - Pen
+  - Accelerometer
   m_UpdateMode: 1
   m_ScrollDeltaBehavior: 0
   m_MaxEventBytesPerUpdate: 5242880

@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace Demolition.Tests
 {
     /// <summary>
-    /// The app's start (docs/hit-plan.md F4): a brand-new profile opens cold in the Tutorial and,
+    /// The app's start (docs/hit-plan.md F4): with the switch on a brand-new profile opens cold in the Tutorial and,
     /// with nobody pressing anything, still drops the painted block and hands over the controls;
     /// everyone else, and everyone with the switch off, gets the title and the lobby. Needs a
     /// keyboard or a gamepad on the machine (the opening's default player). About ten seconds.

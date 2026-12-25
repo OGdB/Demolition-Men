@@ -12,8 +12,8 @@ using UnityEngine.InputSystem;
 /// goes straight to the level select. There is no quit button: Esc (B on a gamepad, back
 /// on Android) with nobody joined asks whether to quit. A browser build opened with an invite
 /// link (<see cref="InviteLink"/>) skips the title and the lobby and joins the link's room.
-/// A brand-new profile skips them too and opens in the Tutorial (<see cref="ColdOpen"/>,
-/// <see cref="ColdOpenDirector"/>; <c>GameConfig.coldOpen</c> turns that off).
+/// With <c>GameConfig.coldOpen</c> on (it is off) a brand-new profile skips them too and opens in
+/// the Tutorial (<see cref="ColdOpen"/>, <see cref="ColdOpenDirector"/>).
 /// </summary>
 [RequireComponent(typeof(JoinScreen))]
 public class MainMenu : MonoBehaviour

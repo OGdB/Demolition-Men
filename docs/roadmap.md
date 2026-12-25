@@ -360,7 +360,8 @@ declarations that depend on them.
      starts at the Tutorial's painted weak point, where the first collapse comes about a second
      after the scene appears plus the player's press (five seconds with no press). Not yet seen
      in the editor or timed on a phone, where the scene's loading time is the rest of it;
-     `GameConfig.coldOpen` turns it off.
+     `GameConfig.coldOpen` turns it off. Off since 2026-12-25 (Oeds, first phone test): a new player
+     starts at the title and the menu, and picks the Tutorial or level 1 on the first PLAY.
 6. **Clip mode** for marketing: hide the HUD, 9:16 framing, slow motion. Built 2026-10-23
    as an editor tool that records shot files by script (Clip Lab, `tools/media/media.py`,
    `store-media.md` §3); not yet run in Unity.
