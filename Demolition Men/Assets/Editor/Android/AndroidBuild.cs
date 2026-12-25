@@ -93,5 +93,10 @@ public static class AndroidBuild
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
         PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
+        // Native symbol tables (a .symbols.zip beside the AAB), so Play's crash reports name
+        // the functions in libil2cpp/libunity. Upload it with the bundle.
+#pragma warning disable 618 // superseded by UserBuildSettings.DebugSymbols, which unity-check can't see
+        EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Public;
+#pragma warning restore 618
     }
 }
