@@ -44,8 +44,8 @@ namespace Demolition.Levels
         public bool playerZoom = true;
 
         [Header("First start")]
-        [Tooltip("A brand-new profile skips the title and the lobby and opens in the Tutorial, at its painted weak point (docs/hit-plan.md F4). Off: every start is the title and the lobby.")]
-        public bool coldOpen = true;
+        [Tooltip("A brand-new profile skips the title and the lobby and opens in the Tutorial, at its painted weak point (docs/hit-plan.md F4). Off: every start is the title and the lobby, and a new profile's first PLAY offers the Tutorial or level 1.")]
+        public bool coldOpen = false;
 
         [Header("Store")]
         [Tooltip("The privacy policy page (served by the relay from server/relay/Relay/wwwroot/privacy.html). CREDITS links to it; Play requires a link inside the app.")]

@@ -10,8 +10,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// "Press to join" lobby under the title, before the level select (the training yard on a
-/// new profile's first play). Any keyboard or gamepad joins with A / Space and leaves with
+/// "Press to join" lobby under the title, before the level select (on a new profile's first play
+/// <see cref="FirstJobView"/>: the Tutorial or level 1). Any keyboard or gamepad joins with A / Space and leaves with
 /// B / Esc; Start / Enter continues once someone has joined; Select / Tab opens the settings. B / Esc from a device that
 /// hasn't joined is "back", which the menu turns into the quit question. Two players can share a keyboard: each half
 /// joins with its jump key (<see cref="KeyLayout"/>), Space for WASD and the up arrow for the arrows; alone on it, either
@@ -84,16 +84,14 @@ public class JoinScreen : MonoBehaviour
         }
     }
 
-    // A brand-new profile goes straight to the training yard; everyone else picks a job.
+    // A brand-new profile chooses between the Tutorial and level 1; everyone else picks a job.
     private void Continue()
     {
         if (!_open || Session.PlayerCount == 0)
             return;
         if (Profile.Data.runsPlayed == 0 && GameConfig.Instance != null)
         {
-            _open = false;
-            LevelSelection.Clear();
-            RunController.LoadScene(GameConfig.Instance.tutorialScene);
+            StartCoroutine(Close(() => FirstJobView.Open(() => Open(_back))));
             return;
         }
         StartCoroutine(Close(() => LevelSelectView.Open(() => Open(_back))));
