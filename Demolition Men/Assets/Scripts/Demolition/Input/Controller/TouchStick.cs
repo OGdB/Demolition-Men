@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 namespace Demolition
 {
     /// <summary>A floating thumbstick: touching anywhere in its zone puts the stick under
-    /// the thumb, dragging steers. Writes <see cref="TouchInputSource.Move"/>.</summary>
+    /// the thumb, dragging steers. Calls <see cref="TouchInputSource.Steer"/>.</summary>
     public sealed class TouchStick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private const float DeadZone = 0.15f;
@@ -60,7 +60,7 @@ namespace Demolition
         private void Release()
         {
             if (_source != null)
-                _source.Move = Vector2.zero;
+                _source.Steer(Vector2.zero);
             if (_base != null)
             {
                 _base.anchoredPosition = _home;
@@ -75,7 +75,7 @@ namespace Demolition
             Vector2 offset = Vector2.ClampMagnitude(local, _radius);
             _knob.anchoredPosition = offset;
             Vector2 move = offset / _radius;
-            _source.Move = move.magnitude < DeadZone ? Vector2.zero : move;
+            _source.Steer(move.magnitude < DeadZone ? Vector2.zero : move);
         }
     }
 }

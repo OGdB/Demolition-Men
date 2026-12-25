@@ -1782,7 +1782,7 @@ MonoBehaviour:
 
     Hold {HIT} to smash your way through.
 
-    Grab the AXE: {SWAP} switches weapons.'
+    Grab the AXE: you swing the weapon you picked up last.'
   chargesAction: 0
 --- !u!1 &925040993
 GameObject:

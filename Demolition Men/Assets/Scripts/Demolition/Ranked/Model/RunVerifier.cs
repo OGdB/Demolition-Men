@@ -82,7 +82,8 @@ namespace Demolition.Ranked
             public readonly Dictionary<LogEvent, HashSet<Block>> SlamRing = new Dictionary<LogEvent, HashSet<Block>>(),
                 SlamColumn = new Dictionary<LogEvent, HashSet<Block>>();
             public int Dynamite;
-            public LogEvent Thrown;
+            public readonly List<LogEvent> Thrown = new List<LogEvent>(); // the last seconds' sticks, gone off or not
+            public int SticksOut;
             public int ToolUses, BallUses, ToolSwings, BallSwings;
             public int LastSwingMs = int.MinValue;
             public HitCause LastSwingCause;
@@ -446,7 +447,9 @@ namespace Demolition.Ranked
             Site site = _sites[e.Building];
             if (!site.Cells.TryGetValue(new Vector2Int(e.CellX, e.CellY), out Block block) || !block.Standing)
                 return No("damage to a block that isn't standing");
-            if (e.Player >= 0 && (e.Player >= _crew.Length || (_crew[e.Player].Out && e.Time - _crew[e.Player].OutAt > _crew[e.Player].Lag)))
+            // A stick still in the air goes off, whatever became of its thrower.
+            if (e.Player >= 0 && (e.Player >= _crew.Length || (_crew[e.Player].Out && e.Cause != HitCause.Dynamite
+                && e.Time - _crew[e.Player].OutAt > _crew[e.Player].Lag)))
                 return No("damage from a player out of play");
             if (!Allowed(e, block))
                 return false;
@@ -779,16 +782,20 @@ namespace Demolition.Ranked
                 return false;
             if (c.Dynamite <= 0)
                 return No("dynamite the player didn't have");
-            if (c.Thrown != null)
-                return No("a second stick while one is out");
             LogPose pose = PoseAt(e.Player, e.Time);
             float slack = Slack(e.Player);
             if (Mathf.Abs(e.X - pose.X) > RankedRules.ThrowOffsetX + slack || Mathf.Abs(e.Y - pose.Y - RankedRules.ThrowOffsetY) > slack)
                 return No("a throw out of the player's hand");
             c.Dynamite--;
-            c.Thrown = e;
+            c.Thrown.RemoveAll(t => e.Time - t.Time > RankedRules.Fuse + 1.5f);
+            c.Thrown.Add(e);
+            c.SticksOut++;
             return true;
         }
+
+        // The furthest a stick gets, thrown straight down off a roof.
+        private static float StickReach(float seconds) =>
+            (RankedRules.StickSpeed + 0.5f * 9.81f * seconds) * seconds + 1f;
 
         private bool Blast(LogEvent e)
         {
@@ -796,16 +803,15 @@ namespace Demolition.Ranked
             {
                 case HitCause.Dynamite:
                 {
-                    if (!Who(e, out Crew c))
-                        return false;
-                    LogEvent thrown = c.Thrown;
-                    if (thrown == null)
+                    Crew c = e.Player >= 0 && e.Player < _crew.Length ? _crew[e.Player] : null;
+                    if (c == null || c.SticksOut <= 0)
                         return No("a blast with no stick thrown");
+                    // The log doesn't say which stick went off: one of those thrown must have got there.
                     float lag = OnlinePartner(e.Player) ? 1f : 0f;
-                    if (e.Time - thrown.Time > RankedRules.Fuse + 0.5f + lag
-                        || Vector2.Distance(new Vector2(e.X, e.Y), new Vector2(thrown.X, thrown.Y)) > 20f)
+                    if (!c.Thrown.Exists(t => e.Time - t.Time <= RankedRules.Fuse + 0.5f + lag
+                        && Vector2.Distance(new Vector2(e.X, e.Y), new Vector2(t.X, t.Y)) <= StickReach(e.Time - t.Time + lag)))
                         return No("a stick flew too far");
-                    c.Thrown = null;
+                    c.SticksOut--;
                     break;
                 }
                 case HitCause.GasTank:
@@ -1048,7 +1054,6 @@ namespace Demolition.Ranked
                 return No("a rejoin in solo");
             c.Out = true;
             c.OutAt = e.Time;
-            c.Thrown = null;
             if (e.Rejoins)
                 _score.ApplyPenalty(e.Player, RankedRules.RejoinPenalty);
             return true;

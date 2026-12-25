@@ -230,7 +230,7 @@ namespace Demolition
                 Destroy(Instantiate(effect, transform.position, Quaternion.identity), effectLifetime);
         }
 
-        // Animation event (Explosion.anim): last frame — return the "one at a time" token.
+        // Animation event (Explosion.anim): last frame — the thrower's stick is done.
         private void destroyDynamite()
         {
             if (_owner != null)

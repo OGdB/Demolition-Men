@@ -51,6 +51,8 @@ namespace Demolition.Tests
             Assert.AreEqual(RankedRules.BlastDamage, Field(stick, "damage"));
             Assert.AreEqual(RankedRules.BlastRadius, Field(stick, "areaOfEffect") * 0.5f);
             Assert.AreEqual(RankedRules.Fuse, Field(stick, "fuseTime"));
+            float push = Field(File.ReadAllText("Assets/Prefabs/Demolition/Player_1.prefab"), "throwForce") * (float)System.Math.Sqrt(10) / 3f;
+            Assert.AreEqual(RankedRules.StickSpeed, push * 0.02f / Field(stick, "m_Mass"), 1e-3f, "PlayerCombat.ThrowForce for one physics step");
 
             string run = File.ReadAllText("Assets/Prefabs/Run/Run.prefab");
             Assert.AreEqual(RankedRules.RejoinPenalty, Field(run, "rejoinPenalty"));

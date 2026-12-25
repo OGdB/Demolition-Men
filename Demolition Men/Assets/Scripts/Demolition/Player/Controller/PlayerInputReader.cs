@@ -31,6 +31,8 @@ namespace Demolition
         public bool JumpUp { get; private set; }
         public bool AttackHeld { get; private set; }
         public bool DynamiteDown { get; private set; }
+        /// <summary>Which way the TNT goes (see <see cref="PlayerInputFrame.Aim"/>).</summary>
+        public Vector2 Aim { get; private set; }
         /// <summary>The action button went down this frame.</summary>
         public bool ActionDown { get; private set; }
         /// <summary>+1 / -1 on the frame the next / previous weapon is requested, otherwise 0.</summary>
@@ -86,6 +88,7 @@ namespace Demolition
             JumpUp = frame.JumpReleased;
             AttackHeld = frame.AttackHeld;
             DynamiteDown = frame.DynamitePressed;
+            Aim = frame.Aim;
             ActionDown = frame.ActionPressed;
             WeaponCycle = frame.WeaponCycle;
             Zoom = frame.Zoom;

@@ -4,7 +4,7 @@ using System.Text;
 namespace Demolition
 {
     /// <summary>Button names in prompts, per <see cref="InputStyle"/>: [KEY] on a keyboard,
-    /// (BUTTON) on a gamepad, the on-screen button's label on touch. The pause menu lists
+    /// (BUTTON) on a gamepad, the on-screen button's label or the gesture on touch. The pause menu lists
     /// them all as its controls card. Two players on one keyboard each read their half's
     /// keys, the first key <see cref="KeyLayout"/> lists for each.</summary>
     public static class InputGlyphs
@@ -17,11 +17,11 @@ namespace Demolition
         private static readonly string[,] Glyphs =
         {
             { "{MOVE}", "MOVE", "[A] [D]", "(L-STICK)", "DRAG ON THE LEFT", "[A] [D]", "[LEFT] [RIGHT]" },
-            { "{JUMP}", "JUMP", "[SPACE]", "(A)", "JUMP", "[SPACE]", "[UP]" },
+            { "{JUMP}", "JUMP", "[SPACE]", "(A)", "PUSH UP", "[SPACE]", "[UP]" },
             { "{HIT}", "HIT", "[Z]", "(X)", "HIT", "[F]", "[K]" },
-            { "{TNT}", "THROW TNT", "[X]", "(B)", "TNT", "[R]", "[O]" },
+            { "{TNT}", "THROW TNT", "[X]", "(B)", "A SWIPE", "[R]", "[O]" },
             { "{ACTION}", "ACTION", "[C]", "(Y)", "ACTION", "[G]", "[L]" },
-            { "{SWAP}", "SWAP WEAPON", "[Q] [E]", "(LB) (RB)", "SWAP", "[Q] [E]", "[U] [I]" },
+            { "{SWAP}", "SWAP WEAPON", "[Q] [E]", "(LB) (RB)", "AUTOMATIC", "[Q] [E]", "[U] [I]" },
             { "{ZOOM}", "ZOOM", "MOUSE WHEEL", "(R-STICK)", "PINCH", "MOUSE WHEEL", "MOUSE WHEEL" },
             { "{PAUSE}", "PAUSE", "[ESC]", "(START)", "II", "[ESC]", "[ESC]" },
         };

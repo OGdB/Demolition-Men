@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Demolition.Actions;
 using Demolition.Core;
 using Demolition.Generation;
@@ -585,16 +586,68 @@ namespace Demolition.Tests
         }
 
         [Test]
-        public void ASecondStick_WaitsForTheFirst()
+        public void ASecondStick_NeedntWaitForTheFirst_ButEachGoesOffOnce()
+        {
+            Script Two(int blasts)
+            {
+                var script = new Script().Walk(10.5f);
+                script.Add(new LogEvent { Kind = LogKind.Pickup, Player = 0, Index = 0 });
+                script.Walk(17f);
+                for (int i = 0; i < 2; i++)
+                {
+                    script.Add(new LogEvent { Kind = LogKind.Throw, Player = 0, X = 18f, Y = 1.3f });
+                    script.Wait(0.1f);
+                }
+                script.Wait(0.3f);
+                script.Add(new LogEvent { Kind = LogKind.Blast, Player = 0, Cause = HitCause.Dynamite, X = 19.8f, Y = 0.6f });
+                script.Hit(0, 0, 0, RankedRules.BlastDamage, HitCause.Dynamite, 19.8f, 0.6f); // the column: the slab comes down
+                script.Score.AddDestroyed(0, BlockMaterial.Brick, 1);
+                script.Score.AddCollapse(0, Enumerable.Repeat(BlockMaterial.Brick, 90).ToList());
+                for (int i = 1; i < blasts; i++) // on the street, short of anything
+                {
+                    script.Wait(0.1f);
+                    script.Add(new LogEvent { Kind = LogKind.Blast, Player = 0, Cause = HitCause.Dynamite, X = 15f, Y = 0.2f });
+                }
+                script.Finish();
+                return script;
+            }
+
+            Verdict verdict = Verify(Two(2));
+            Assert.IsTrue(verdict.Ok, verdict.Reason);
+            AssertFails(Two(3), "no stick thrown");
+        }
+
+        [Test]
+        public void AStickInTheAir_GoesOff_ThoughItsThrowerWentOut()
+        {
+            var script = new Script(players: 2).Walk(10.5f);
+            script.Add(new LogEvent { Kind = LogKind.Pickup, Player = 0, Index = 0 });
+            script.Walk(17f);
+            script.Add(new LogEvent { Kind = LogKind.Throw, Player = 0, X = 18f, Y = 1.3f });
+            script.Add(new LogEvent { Kind = LogKind.Out, Player = 0, Rejoins = true });
+            script.Wait(0.4f);
+            script.Add(new LogEvent { Kind = LogKind.Blast, Player = 0, Cause = HitCause.Dynamite, X = 19.8f, Y = 0.6f });
+            script.Hit(0, 0, 0, RankedRules.BlastDamage, HitCause.Dynamite, 19.8f, 0.6f);
+            script.Score.AddDestroyed(0, BlockMaterial.Brick, 1);
+            script.Score.AddCollapse(0, Enumerable.Repeat(BlockMaterial.Brick, 90).ToList());
+            script.Wait(2f);
+            script.Add(new LogEvent { Kind = LogKind.Rejoin, Player = 0, X = 17f + RankedRules.RejoinOffsetX, Y = RankedRules.RejoinOffsetY });
+            script.Finish();
+            Verdict verdict = Verify(script);
+            Assert.IsTrue(verdict.Ok, verdict.Reason);
+        }
+
+        [Test]
+        public void AStick_GetsNoFurtherThanItsThrowAndItsFall()
         {
             var script = new Script().Walk(10.5f);
             script.Add(new LogEvent { Kind = LogKind.Pickup, Player = 0, Index = 0 });
             script.Walk(17f);
             script.Add(new LogEvent { Kind = LogKind.Throw, Player = 0, X = 18f, Y = 1.3f });
-            script.Wait(0.1f);
-            script.Add(new LogEvent { Kind = LogKind.Throw, Player = 0, X = 18f, Y = 1.3f });
+            script.Wait(0.4f);
+            script.Add(new LogEvent { Kind = LogKind.Blast, Player = 0, Cause = HitCause.Dynamite, X = 26f, Y = 1.3f });
             script.Finish();
-            AssertFails(script, "a second stick");
+            AssertFails(script, "flew too far");
         }
 
         [Test]

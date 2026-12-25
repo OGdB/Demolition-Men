@@ -106,7 +106,7 @@ namespace Demolition
         private float _riseSpeed;
         private Animator _anim;
         private AudioSource _audio;
-        private bool _canDynamite = true;
+        private int _sticksOut;
         private float _nextFallbackSwing;
         private readonly HashSet<BuildingBlock> _hitThisSwing = new HashSet<BuildingBlock>();
         // Landed hits left per weapon (indexed by WeaponType); fists never run out.
@@ -119,8 +119,10 @@ namespace Demolition
         public int WeaponUses => weapon == WeaponType.Fists ? -1 : _uses[(int)weapon];
         public int DynamiteCount { get => dynamiteCount; set => dynamiteCount = Mathf.Max(0, value); }
         public bool DynamiteFull => dynamiteCount >= maxDynamite;
-        /// <summary>A thrown stick hasn't finished going off yet (one at a time).</summary>
-        public bool DynamiteOut => !_canDynamite;
+        /// <summary>A thrown stick hasn't finished going off yet.</summary>
+        public bool DynamiteOut => _sticksOut > 0;
+        /// <summary>Aiming a stick this player has.</summary>
+        public bool Aiming => isActiveAndEnabled && dynamiteCount > 0 && _input.Aim != Vector2.zero;
         /// <summary>Extra sticks on every dynamite pickup (skill shop).</summary>
         public int DynamitePickupBonus { get; set; }
         public float DamageMultiplier { get => damageMultiplier; set => damageMultiplier = Mathf.Max(0f, value); }
@@ -166,7 +168,7 @@ namespace Demolition
                 applyDamage();
             }
 
-            if (_input.DynamiteDown && dynamiteCount > 0 && _canDynamite)
+            if (_input.DynamiteDown && dynamiteCount > 0)
                 ThrowDynamite();
         }
 
@@ -224,8 +226,13 @@ namespace Demolition
             if (hitAnything && weapon != WeaponType.Fists)
                 WeaponHits++;
             if (hitAnything && weapon != WeaponType.Fists && --_uses[(int)weapon] <= 0)
-                weapon = WeaponType.Fists;
+                weapon = Unbroken();
         }
+
+        // On with the weapon picked up before the one that broke, if there is one.
+        private WeaponType Unbroken() =>
+            _uses[(int)WeaponType.Axe] > 0 ? WeaponType.Axe
+            : _uses[(int)WeaponType.WreckingBall] > 0 ? WeaponType.WreckingBall : WeaponType.Fists;
 
         private void FixedUpdate() => _riseSpeed = _rb != null ? _rb.linearVelocity.y : 0f;
 
@@ -293,13 +300,27 @@ namespace Demolition
             }
         }
 
+        private Vector3 Hand => transform.position
+            + new Vector3(RankedRules.ThrowOffsetX * ThrowAim.Side(_input.Aim, _motor.Facing), RankedRules.ThrowOffsetY, 0f);
+
+        // throwForce is the push ahead; the lift that comes on top makes the whole of it this.
+        private Vector2 ThrowForce => ThrowAim.Direction(_input.Aim, _motor.Facing) * (throwForce * Mathf.Sqrt(10f) / 3f);
+
+        /// <summary>Where a stick thrown now, as aimed, is after <paramref name="seconds"/>, if nothing is in the way.</summary>
+        public Vector2 StickAt(float seconds)
+        {
+            Rigidbody2D stick = dynamitePrefab != null ? dynamitePrefab.GetComponent<Rigidbody2D>() : null;
+            float mass = stick != null ? stick.mass : 1f, gravity = stick != null ? stick.gravityScale : 1f;
+            return (Vector2)Hand + ThrowForce * (Time.fixedDeltaTime / mass * seconds)
+                + Physics2D.gravity * (0.5f * gravity * seconds * seconds);
+        }
+
         private void ThrowDynamite()
         {
-            _canDynamite = false;
+            _sticksOut++;
             dynamiteCount--;
 
-            int facing = _motor.Facing;
-            Vector3 pos = transform.position + new Vector3(1f * facing, 1.3f, 0f);
+            Vector3 pos = Hand;
             GameObject go = dynamitePrefab != null
                 ? Instantiate(dynamitePrefab, pos, Quaternion.identity)
                 : Dynamite.CreatePrimitive(pos);
@@ -309,7 +330,7 @@ namespace Demolition
                 dynamite = go.AddComponent<Dynamite>();
             dynamite.Init(this, GetComponents<Collider2D>());
 
-            var force = new Vector2(throwForce * facing, throwForce / 3f);
+            Vector2 force = ThrowForce;
             var rb = go.GetComponent<Rigidbody2D>();
             if (rb != null)
                 rb.AddForce(force);
@@ -335,7 +356,7 @@ namespace Demolition
         }
 
         /// <summary>Called by the thrown dynamite once it has finished exploding.</summary>
-        public void NotifyDynamiteDone() => _canDynamite = true;
+        public void NotifyDynamiteDone() => _sticksOut--;
 
         private void SpawnSwingFlash(Vector2 origin)
         {

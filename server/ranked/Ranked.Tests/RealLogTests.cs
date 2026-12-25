@@ -220,17 +220,17 @@ public sealed class RealLogTests
             l.Events.Insert(0, new LogEvent { TimeMs = 0, Kind = LogKind.Throw, Player = 0, X = l.Poses[0][0].X + 1f, Y = l.Poses[0][0].Y + 1.3f });
             return !l.Events.Any(e => e.Kind == LogKind.Pickup);
         }),
-        ("a second stick while one is out", true, (l, level) =>
+        ("every stick goes off twice", true, (l, level) =>
         {
-            List<LogEvent> throws = l.Events.Where(e => e.Kind == LogKind.Throw).ToList();
-            foreach (LogEvent t in throws)
+            List<LogEvent> blasts = l.Events.Where(e => e.Kind == LogKind.Blast && e.Cause == HitCause.Dynamite).ToList();
+            foreach (LogEvent b in blasts)
             {
-                LogEvent again = Copy(t);
+                LogEvent again = Copy(b);
                 again.TimeMs += 20;
                 l.Events.Add(again);
             }
             Sort(l);
-            return throws.Count > 0;
+            return blasts.Count > 0;
         }),
         ("an action on an empty meter", true, (l, level) =>
         {
