@@ -110,7 +110,7 @@ namespace Demolition.Tests
             _player.Input.Source = _hands;
         }
 
-        private static TutorialGate Gate(GateKey key)
+        internal static TutorialGate Gate(GateKey key)
         {
             foreach (TutorialGate gate in Object.FindObjectsByType<TutorialGate>(FindObjectsSortMode.None))
                 if (gate.Key == key)
@@ -118,7 +118,7 @@ namespace Demolition.Tests
             return null;
         }
 
-        private static IEnumerator Until(System.Func<bool> done, float seconds)
+        internal static IEnumerator Until(System.Func<bool> done, float seconds)
         {
             for (float t = 0f; t < seconds && !done(); t += Time.deltaTime)
                 yield return null;
