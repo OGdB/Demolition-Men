@@ -562,6 +562,8 @@ namespace Demolition.Run
                 return;
             Vector2 local = ToCanvas(player.Transform.position + Vector3.up * 3.2f);
             local.y = Mathf.Max(local.y, AboveHead(player).y + HealthBarSize.y + 6f); // clear of the health bar when zoomed out
+            if (_signs != null) // the tutorial's sign is there: under the feet
+                local.y = ToCanvas(player.Transform.position).y - 50f;
             ((RectTransform)panel.Toast.transform).anchoredPosition = local + _root.rect.size * 0.5f;
         }
 

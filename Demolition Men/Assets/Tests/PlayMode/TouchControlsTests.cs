@@ -57,6 +57,8 @@ namespace Demolition.Tests
         public void TearDown()
         {
             Time.captureFramerate = 0;
+            if (RunController.Current != null)
+                RunController.Current.StopAllCoroutines(); // the film
             Session.Clear();
             InputSystem.RemoveDevice(_screen);
             InputSystem.settings.backgroundBehavior = _background;

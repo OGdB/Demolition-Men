@@ -31,6 +31,7 @@ namespace Demolition
         private CanvasGroup _group;
         private RectTransform _pause;
         private GameObject _action;
+        private CanvasGroup _actionGroup;
         private bool _pulsing;
         private RectTransform _swipe;
         private CanvasGroup _swipeGroup;
@@ -74,6 +75,7 @@ namespace Demolition
             if (_root.activeSelf != show)
                 _root.SetActive(show);
             _group.alpha = Opacity;
+            _actionGroup.alpha = Mathf.Max(Opacity, 0.9f); // there only when it counts, so plain to see
             _scaled.localScale = Vector3.one * Scale;
             // In co-op P2's panel holds the top-right corner: pause sits under it.
             float below = _hud != null ? _hud.TopRightDepth / _pause.parent.lossyScale.y : 0f;
@@ -146,6 +148,8 @@ namespace Demolition
             Button(_scaled, "HIT", new Vector2(-165f, 165f), 240f, new Color(0.1f, 0.1f, 0.1f, 0.8f), held => source.SetAttack(held));
             _action = Button(_scaled, "ACTION", new Vector2(-150f, 385f), 150f, new Color(0.85f, 0.58f, 0.08f, 0.95f),
                 held => { if (held) source.PressAction(); });
+            _actionGroup = _action.AddComponent<CanvasGroup>();
+            _actionGroup.ignoreParentGroups = true;
 
             Image finger = Disc(safe, "Swipe", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Color(1f, 1f, 1f, 0.85f));
             finger.raycastTarget = false;

@@ -29,6 +29,7 @@ namespace Demolition.Run
             public RectTransform Post;
             public float FootY = float.NaN; // world y the sign hovers over, eased
             public float Age;
+            public float Clear = 1f; // its alpha, down to SeeThrough while it's in the way
         }
 
         private const float MaxTextWidth = 720f;
@@ -43,6 +44,8 @@ namespace Demolition.Run
         private const float TopReserve = 150f;  // the timer, meter and score panels
         private const float ScreenMargin = 16f;
         private const float PassedAlpha = 0.8f;
+        private const float SeeThrough = 0.2f;  // while a finger aims, or a jump goes behind the sign
+        private const float ClearSpeed = 6f;
         private const float MinFit = 0.6f;      // a sign shrinks this far to stay inside a narrow stretch (zoomed out)
         private const float PopSeconds = 0.3f;
         private const float FollowSpeed = 5f;
@@ -133,6 +136,8 @@ namespace Demolition.Run
             UpdateStyles(run);
             float unit = (toCanvas(Vector3.right) - toCanvas(Vector3.zero)).x; // canvas units per world unit, at this zoom
             float topLimit = _root.rect.height - TopReserve;
+            bool aiming = Aiming(run);
+            Vector2 head = toCanvas(front + Vector3.up * HeadHeight);
 
             for (int i = 0; i < _signs.Count; i++)
             {
@@ -188,8 +193,19 @@ namespace Demolition.Run
                 sign.Age += Time.deltaTime;
                 float t = Mathf.Clamp01(sign.Age / PopSeconds);
                 sign.Root.localScale = Vector3.one * (fit * (current ? BackOut(t) : 1f));
-                sign.Group.alpha = current ? Mathf.Clamp01(t * 3f) : PassedAlpha;
+                bool behind = anyone && head.y > at.y && head.y < at.y + height
+                    && Mathf.Abs(head.x - at.x) < sign.Plate.sizeDelta.x * fit * 0.5f;
+                sign.Clear = Mathf.MoveTowards(sign.Clear, aiming || behind ? SeeThrough : 1f, Time.deltaTime * ClearSpeed);
+                sign.Group.alpha = (current ? Mathf.Clamp01(t * 3f) : PassedAlpha) * sign.Clear;
             }
+        }
+
+        private static bool Aiming(RunController run)
+        {
+            foreach (RunController.Player player in run.Players)
+                if (player.Combat.Aiming)
+                    return true;
+            return false;
         }
 
         // The furthest player still in play; false while nobody is.

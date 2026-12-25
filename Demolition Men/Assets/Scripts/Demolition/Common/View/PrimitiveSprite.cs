@@ -24,7 +24,8 @@ namespace Demolition
             tex.SetPixel(0, 0, Color.white);
             tex.Apply();
 
-            _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+            _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f, 0,
+                SpriteMeshType.FullRect);
             _unit.name = "UnitSprite";
             return _unit;
         }
