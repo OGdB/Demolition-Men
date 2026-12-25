@@ -145,7 +145,7 @@ namespace Demolition
 
             // In the bottom-right corner, out of the way the player runs; scaled together.
             _scaled = UiFactory.Rect(safe, "Buttons", Vector2.right, Vector2.zero, new Vector2(300f, 480f));
-            Button(_scaled, "HIT", new Vector2(-165f, 165f), 240f, new Color(0.1f, 0.1f, 0.1f, 0.8f), held => source.SetAttack(held));
+            Button(_scaled, "HIT", new Vector2(-165f, 165f), 240f, new Color(0.62f, 0.66f, 0.72f, 0.8f), held => source.SetAttack(held));
             _action = Button(_scaled, "ACTION", new Vector2(-150f, 385f), 150f, new Color(0.85f, 0.58f, 0.08f, 0.95f),
                 held => { if (held) source.PressAction(); });
             _actionGroup = _action.AddComponent<CanvasGroup>();
